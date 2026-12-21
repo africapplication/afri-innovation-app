@@ -29,6 +29,7 @@ jobs:
           if [ "${{ matrix.app }}" = "client" ]; then npm install @capacitor/filesystem@^7.0.0 @capacitor/share@^7.0.0; fi
           npx cap add android
           npx cap sync android
+          python3 "$GITHUB_WORKSPACE"/patch-android-webview.py
           python3 -m pip install --quiet pillow || python3 -m pip install --quiet --break-system-packages pillow
           python3 "$GITHUB_WORKSPACE"/tools/apply-app-icons.py android android
           node ${{ matrix.app == 'admin' && '../tools' || 'tools' }}/copy-firebase.mjs android
