@@ -1,0 +1,19 @@
+name: Ranger2
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  ranger:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mv client-native-feel.js client/js/native-feel.js
+          mv client-sw.js client/sw.js
+          mv admin-native-feel.js admin/js/native-feel.js
+          mv admin-sw.js admin/sw.js
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add -A
+          git commit -m "Rangement"
+          git push
