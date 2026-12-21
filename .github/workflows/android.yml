@@ -32,8 +32,11 @@ jobs:
       - name: Projet Android (Capacitor)
         working-directory: ${{ env.DIR }}
         run: |
+          if [ "${{ matrix.app }}" = "client" ]; then npm install @capacitor/haptics@^7.0.0; fi
           npx cap add android
           npx cap sync android
+          python3 -m pip install --quiet pillow || python3 -m pip install --quiet --break-system-packages pillow
+          python3 "$GITHUB_WORKSPACE"/tools/apply-app-icons.py android android
           node ${{ matrix.app == 'admin' && '../tools' || 'tools' }}/copy-firebase.mjs android
           sed -i "s/versionCode [0-9]*/versionCode ${{ github.run_number }}/" android/app/build.gradle
       - name: Compilation (.aab)

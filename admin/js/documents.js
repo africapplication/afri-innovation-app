@@ -1,6 +1,7 @@
 import { sb } from './supabase.js';
 import { esc } from './ui.js';
 import { PUBLIC_SITE_URL } from './env.js';
+import { isNativeApp, saveOrShare, renderPdf, isCancel } from './file-save.js';
 
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 const money = n => String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ' FCFA';
@@ -112,7 +113,7 @@ export async function openDocument(kind, id) {
   dlg.style.cssText = 'width:min(980px,96vw);max-height:94vh;border:0;border-radius:20px;padding:18px;background:#fff;color:#202638;box-shadow:0 24px 80px #1115';
   dlg.innerHTML = `<header style="display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #eee;padding-bottom:12px"><div><small style="color:#6b1830;font-weight:700;letter-spacing:.08em">AFRIC INNOVATION · DOCUMENTS</small><h2 style="margin:.25rem 0">Aperçu du ${titles[kind] || 'document'}</h2><p style="margin:0;color:#687386;font-size:13px">Vérifiez le document avant de l’imprimer, télécharger ou partager.</p></div><button type="button" id="x" aria-label="Fermer" style="border:0;border-radius:50%;width:40px;height:40px;font-size:20px">✕</button></header>
   <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin:14px 0"><label style="display:grid;gap:5px;font-weight:600">Format<select id="f" style="padding:10px;border:1px solid #ddd;border-radius:10px"><option value="210">A4 professionnel</option><option value="80">Ticket thermique 80 mm</option><option value="58">Ticket thermique 58 mm</option></select></label><button class="pill" id="dl" disabled>Télécharger PDF</button><button class="pill" id="print" disabled>Imprimer</button><button class="pill" id="sh" disabled>Partager</button><button id="wa" disabled>WhatsApp</button></div>
-  <p id="s" role="status" aria-live="polite" style="font-size:13px;color:#687386">Préparation de l’aperçu…</p><div style="height:min(68vh,720px);min-height:360px;background:#e9e9ec;border:1px solid #ddd;border-radius:14px;overflow:hidden"><iframe id="preview" title="Aperçu PDF du document" style="width:100%;height:100%;border:0;background:white"></iframe></div>`;
+  <p id="s" role="status" aria-live="polite" style="font-size:13px;color:#687386">Préparation de l’aperçu…</p><div style="height:min(68vh,720px);min-height:360px;background:#e9e9ec;border:1px solid #ddd;border-radius:14px;overflow:hidden" id="pbox"><iframe id="preview" title="Aperçu PDF du document" style="width:100%;height:100%;border:0;background:white"></iframe></div>`;
   document.body.append(dlg); dlg.showModal(); dlg.onclose = () => { if (previewUrl) URL.revokeObjectURL(previewUrl); dlg.remove(); };
   const $ = s => dlg.querySelector(s); $('#x').onclick = () => dlg.close();
   let file, doc, run = 0, previewUrl = null;
@@ -123,15 +124,16 @@ export async function openDocument(kind, id) {
       const d = await load(kind, id), width = +$('#f').value, blob = await build(d, width);
       if (n !== run) return;
       file = new File([blob], `${d.row.number}${width === 210 ? '' : '-' + width + 'mm'}.pdf`, { type: 'application/pdf' });
-      if (previewUrl) URL.revokeObjectURL(previewUrl); previewUrl = URL.createObjectURL(blob); $('#preview').src = previewUrl;
+      if (previewUrl) URL.revokeObjectURL(previewUrl); if (isNativeApp()) await renderPdf($('#pbox'), blob); else { previewUrl = URL.createObjectURL(blob); $('#preview').src = previewUrl; }
       $('#sh').disabled = $('#dl').disabled = $('#wa').disabled = $('#print').disabled = false; doc = d;
       $('#s').textContent = `${d.title} ${d.row.number} · ${d.client || 'Client comptoir'} · ${money(d.total)} — aperçu prêt.`;
       if (width === 210 && kind !== 'quotes') await archive(d, blob).then(() => $('#s').textContent += ' Copie archivée dans le cloud.').catch(() => $('#s').textContent += ' Archivage cloud indisponible.');
     } catch (e) { console.error(e); $('#s').textContent = `Préparation impossible : ${errText(e)}`; }
   };
-  const download = () => { if (!file) return; const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 30000); };
+  const download = () => { if (!file) return; saveOrShare(file, file.name).catch(e => { if (!isCancel(e)) { console.error(e); $('#s').textContent = `Enregistrement impossible : ${errText(e)}`; } }); };
   $('#dl').onclick = download;
-  $('#print').onclick = () => { if ($('#preview').contentWindow) $('#preview').contentWindow.print(); };
+  if (isNativeApp()) { $('#dl').textContent = 'Enregistrer / Ouvrir le PDF'; $('#print').style.display = 'none'; }
+  $('#print').onclick = () => { if (isNativeApp()) return download(); const f = $('#preview'); if (f && f.contentWindow) f.contentWindow.print(); };
   $('#sh').onclick = async () => { if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: file.name }).catch(() => {}); else download(); };
   $('#wa').onclick = () => {
     let n = String(doc.phone || '').replace(/\D/g, '').replace(/^00/, ''); if (n.length === 8) n = '227' + n;

@@ -1,3 +1,4 @@
+import './native-feel.js';
 import './anim-pro.js';
 import { initPerformance } from './performance.js';
 import { renderShell, initSearch } from './components/shell.js';

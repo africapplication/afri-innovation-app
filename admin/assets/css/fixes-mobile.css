@@ -1,0 +1,4 @@
+/* Fiche commande : la frise de progression ne doit jamais être écrasée (ligne de grille à hauteur du contenu). */
+.od-body{grid-auto-rows:max-content}
+.od-steps{min-height:max-content;flex-shrink:0}
+.od-card,.od-hero{min-height:min-content}

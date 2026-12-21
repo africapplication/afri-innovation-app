@@ -1,3 +1,4 @@
+import { saveOrShare, isCancel } from '../file-save.js';
 import { sb } from '../supabase.js';
 import { fcfa, when } from '../fmt.js';
 import { esc, empty } from '../ui.js';
@@ -75,8 +76,7 @@ export async function mount() {
     const text = '\ufeff' + [['Date', 'Commande', 'Méthode', 'Montant (FCFA)'], ...payments.map(p => [day(p.paid_at), p.orders?.number || '', p.method || '', p.amount])].map(r => r.map(q).join(';')).join('\n');
     const file = new File([text], `encaissements-${day(Date.now())}.csv`, { type: 'text/csv' });
     try { if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file] }); return; } } catch (e) { if (e.name === 'AbortError') return; }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    toast('Fichier CSV préparé.');
+    try { await saveOrShare(file, file.name); toast('Fichier CSV préparé.'); } catch (e) { if (!isCancel(e)) toast('Enregistrement impossible.'); }
   };
   $('report-refresh').onclick = load; period.onchange = load;
   await load();
