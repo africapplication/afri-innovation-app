@@ -1,0 +1,57 @@
+# Compile les applications Android (client + admin) en .apk signé, installable directement sur un téléphone.
+# Lancement : GitHub > Actions > « Android APK » > Run workflow. Utilise les mêmes 4 secrets de signature que le workflow Android.
+name: Android APK
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [client, admin]
+    env:
+      DIR: ${{ matrix.app == 'admin' && 'android-admin' || '.' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci
+      - run: npm run build:apps
+      - name: Dépendances de l'application admin
+        if: matrix.app == 'admin'
+        run: npm install --prefix android-admin
+      - name: Projet Android (Capacitor)
+        working-directory: ${{ env.DIR }}
+        run: |
+          if [ "${{ matrix.app }}" = "client" ]; then npm install @capacitor/filesystem@^7.0.0 @capacitor/share@^7.0.0; fi
+          npx cap add android
+          npx cap sync android
+          python3 "$GITHUB_WORKSPACE"/patch-android-webview.py
+          python3 -m pip install --quiet pillow || python3 -m pip install --quiet --break-system-packages pillow
+          python3 "$GITHUB_WORKSPACE"/tools/apply-app-icons.py android android
+          node ${{ matrix.app == 'admin' && '../tools' || 'tools' }}/copy-firebase.mjs android
+          sed -i "s/versionCode [0-9]*/versionCode ${{ github.run_number }}/" android/app/build.gradle
+      - name: Compilation (.apk)
+        working-directory: ${{ env.DIR }}/android
+        run: ./gradlew assembleRelease --no-daemon
+      - name: Signature de l'APK
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          test -n "$KS_B64" && test -n "$KS_PASS" && test -n "$KEY_ALIAS" && test -n "$KEY_PASS" || { echo "::error::Secrets de signature Android manquants"; exit 1; }
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          UNSIGNED=$(ls ${{ env.DIR }}/android/app/build/outputs/apk/release/*.apk | head -1)
+          "$BT/zipalign" -f -p 4 "$UNSIGNED" "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" sign --ks "$RUNNER_TEMP/release.jks" --ks-pass env:KS_PASS --key-pass env:KEY_PASS --ks-key-alias "$KEY_ALIAS" --out "afric-${{ matrix.app }}.apk" "$RUNNER_TEMP/aligned.apk"
+          "$BT/apksigner" verify "afric-${{ matrix.app }}.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: afric-${{ matrix.app }}-apk
+          path: "afric-${{ matrix.app }}.apk"
