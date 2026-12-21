@@ -29,7 +29,7 @@ jobs:
         working-directory: ${{ env.DIR }}
         run: |
           npm install --no-save @capacitor/ios@^7.0.0
-          if [ "${{ inputs.app || matrix.app }}" = "client" ]; then npm install @capacitor/haptics@^7.0.0; fi
+          if [ "${{ inputs.app || matrix.app }}" = "client" ]; then npm install @capacitor/filesystem@^7.0.0 @capacitor/share@^7.0.0; fi
           npx cap add ios
           npx cap sync ios
           python3 -m pip install --quiet pillow || python3 -m pip install --quiet --break-system-packages pillow

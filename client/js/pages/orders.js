@@ -4,6 +4,8 @@ import { sb } from '../supabase.js';
 import { user, errMsg } from '../auth.js';
 import { q, fcfa, when } from '../data.js';
 import { bar, swipeClose } from '../sheet.js';
+import { printOrder } from '../order-pdf.js';
+import { isCancel } from '../file-save.js';
 
 const ST = {
   pending:'En attente', confirmed:'Confirmée', in_production:'En préparation',
@@ -221,7 +223,12 @@ async function fillDetail(c) {
     <section class="ord-detail-section"><h3><span>◷</span> Historique</h3>${historyRows.length?`<ol class="ord-history">${historyRows.map(x=>`<li><b>${esc(ST[x.to_status]||x.to_status)}</b><small>${esc(dateShort(x.created_at))}</small></li>`).reverse().join('')}</ol>`:'<p class="sub">L’historique détaillé sera disponible dès la première mise à jour.</p>'}</section>
     ${order.notes?`<section class="ord-detail-section"><h3>Note de commande</h3><p>${esc(order.notes)}</p></section>`:''}
     <div class="ord-detail-actions"><button type="button" data-print>Imprimer le récapitulatif</button><a href="https://wa.me/22790745158?text=${encodeURIComponent('Bonjour, je souhaite des nouvelles de ma commande ' + order.number)}" target="_blank" rel="noopener">Demander des nouvelles</a></div>`;
-    body.querySelector('[data-print]')?.addEventListener('click',()=>window.print());
+    body.querySelector('[data-print]')?.addEventListener('click',async ev=>{
+      const b=ev.currentTarget; b.disabled=true;
+      try { await printOrder({order,lines,delivery,paid,due,money,dateShort,statusLabel:ST[order.status]||order.status,history:historyRows.map(x=>({label:ST[x.to_status]||x.to_status,at:dateShort(x.created_at)}))}); }
+      catch(e){ if(!isCancel(e)) alert('Impression impossible : '+errMsg(e)); }
+      b.disabled=false;
+    });
   } catch(err) { body.innerHTML=`<p class="sub">${esc(errMsg(err))}</p>`; }
 }
 export default () => '<div id="d" aria-live="polite"></div>';
