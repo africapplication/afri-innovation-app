@@ -65,3 +65,9 @@ input:focus,select:focus,textarea:focus{border-color:var(--gold)!important;box-s
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+/* Accueil : laisser défiler quand le contenu dépasse l’écran. */
+#view.home{height:auto;min-height:100dvh;overflow:visible}
+
+/* Connexion / inscription : permettre le défilement (petits écrans, clavier ouvert). */
+body:has(.auth-page){overflow:visible}

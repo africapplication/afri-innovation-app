@@ -13,7 +13,8 @@ async function logo() {
 
 export async function printOrder(d) {
   if (!isNativeApp()) { window.print(); return; }
-  const { jsPDF } = await import('https://cdn.jsdelivr.net/npm/jspdf@2.5.2/+esm');
+  if (!window.jspdf) await new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'assets/vendor/jspdf.umd.min.js'; s.onload = ok; s.onerror = () => ko(new Error('Module PDF introuvable')); document.head.append(s); });
+  const { jsPDF } = window.jspdf;
   const pdf = new jsPDF({ unit: 'mm', format: 'a4' }), W = 210, M = 16, R = W - M;
   const night = [16, 29, 53], gold = [197, 164, 109], mute = [104, 115, 134];
   let y = M;

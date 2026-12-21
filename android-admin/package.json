@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "android:init": "cap add android",
-    "android:sync": "cap sync android && node ../tools/copy-firebase.mjs android"
+    "android:sync": "cap sync android && node ../tools/copy-firebase.mjs android",
+    "capacitor:sync:after": "python3 \"$(git rev-parse --show-toplevel)/tools/patch-android-webview.py\""
   },
   "dependencies": {
     "@capacitor/android": "^7.0.0",

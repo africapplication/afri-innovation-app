@@ -38,3 +38,6 @@ addEventListener('resize', () => {
   const typing = document.activeElement?.matches('input,textarea'), gap = fullH - innerHeight;
   document.querySelectorAll('#nav,#tabs').forEach(n => { n.style.marginBottom = typing && gap > 120 ? `-${gap}px` : ''; });
 });
+
+// Préchargement des onglets principaux au repos, pour qu'ils s'ouvrent sans attendre.
+setTimeout(() => ['home', 'services', 'shop', 'gallery', 'cart', 'orders', 'profile', 'product'].forEach(p => import(`./pages/${p}.js`).catch(() => {})), 1500);

@@ -14,7 +14,8 @@
     "build:admin": "node tools/build-js.mjs --admin",
     "build:apps": "npm run build:client && npm run build:admin",
     "check:js": "node tools/check-js-graph.mjs",
-    "store:check": "python3 tools/store-preflight.py && python3 tools/native-preflight.py"
+    "store:check": "python3 tools/store-preflight.py && python3 tools/native-preflight.py",
+    "capacitor:sync:after": "python3 \"$(git rev-parse --show-toplevel)/tools/patch-android-webview.py\""
   },
   "dependencies": {
     "@capacitor/android": "^7.0.0",
