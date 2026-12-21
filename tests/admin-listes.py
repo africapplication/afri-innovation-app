@@ -1,0 +1,57 @@
+# Test navigateur : commandes, listes, onglets, fiches, recherche (Supabase simulé) : python3 tests/admin-listes.py
+import threading, functools, http.server, pathlib, sys
+from playwright.sync_api import sync_playwright
+root = pathlib.Path(__file__).parent.parent / 'admin'
+class H(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(H, directory=str(root)))
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+STUB = (pathlib.Path(__file__).parent / 'admin-listes-stub.js').read_text(); errs = []
+def chk(c, m): print('OK   ' if c else 'ECHEC', m); (not c) and errs.append(m)
+with sync_playwright() as p:
+    b = p.chromium.launch(); ctx = b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block'); pg = ctx.new_page()
+    pg.on('pageerror', lambda e: errs.append('JS: ' + str(e))); pg.on('console', lambda m: m.type == 'error' and print('console:', m.text[:160]))
+    pg.add_init_script("try{localStorage.setItem('admin-guide-v18-done','1')}catch(e){}")
+    pg.route('**/*', lambda r: r.continue_() if '127.0.0.1' in r.request.url else r.abort())
+    pg.route('**/assets/vendor/supabase.js', lambda r: r.fulfill(body=STUB, content_type='text/javascript'))
+    base = f'http://127.0.0.1:{srv.server_port}/index.html'
+    pg.goto(base + '#/dashboard'); pg.wait_for_selector('.quick'); pg.wait_for_timeout(600)
+    chk(pg.locator('.quick button').count() == 3 and pg.locator('.quick a').count() == 2, 'raccourcis du tableau de bord (3 créations + 2 liens)')
+    tabs = pg.locator('#tabs a'); chk(tabs.count() == 4, f'4 onglets : {tabs.all_inner_texts()}')
+    chk('Paiements' in ' '.join(tabs.all_inner_texts()), 'onglet Paiements présent')
+    chk(pg.locator('#tabs a[data-r=orders] .tb').inner_text() == '1', 'pastille Commandes = 1 (1 en attente)')
+    chk(pg.locator('#tabs a[data-r=payments] .tb').inner_text() == '1', 'pastille Paiements = 1')
+    chk('Clients' in pg.locator('#sheet').text_content(), 'Clients reste accessible dans « Plus »')
+    pg.screenshot(path='/tmp/admin-test.png')
+    pg.goto(base + '#/orders'); pg.wait_for_selector('.oc'); pg.wait_for_timeout(400)
+    chk(pg.locator('.orders-head,.orders-metrics').count() == 0, 'bandeau et 4 cartes supprimés')
+    chk(pg.locator('.oc').count() == 3 and 'st-pending' in pg.locator('.oc').first.get_attribute('class'), '3 commandes, couleur par statut')
+    chk(pg.locator('[data-n=all]').inner_text() == '3' and pg.locator('[data-n=todo]').inner_text() == '1', 'compteurs dans les pastilles')
+    chk(not pg.locator('.of-more').evaluate('e=>e.open'), 'dates repliées')
+    pg.click('[data-qfilter=delivered]'); pg.wait_for_timeout(300); chk(pg.locator('.oc').count() == 1, 'filtre Livrées')
+    pg.screenshot(path='/tmp/admin-test.png')
+    for r, n in [('payments', 1), ('quotes', 1), ('expenses', 1)]:
+        pg.goto(base + '#/' + r); pg.wait_for_selector('.mg-item'); chk(pg.locator('.mg-amt').count() == n, f'{r}: montant en avant')
+    pg.goto(base + '#/payments'); pg.wait_for_selector('.mg-item'); chk(pg.locator('.mg-item.st-pending .chip').count() == 1, 'paiements: pastille colorée')
+    pg.screenshot(path='/tmp/admin-test.png')
+    pg.goto(base + '#/dashboard'); pg.wait_for_selector('.quick'); pg.click('[data-new=orders]'); pg.wait_for_timeout(600)
+    chk(pg.locator('dialog[open]').count() == 1, 'raccourci « Nouvelle commande » ouvre la fenêtre'); pg.keyboard.press('Escape'); pg.wait_for_timeout(200)
+    pg.goto(base + '#/quotes'); pg.wait_for_selector('.mg-tap'); pg.wait_for_timeout(600); pg.click('.mg-tap'); pg.wait_for_selector('dialog.od[open] .od-hero'); pg.wait_for_timeout(300)
+    tx = pg.inner_text('dialog.od'); chk('DEV-001' in tx and 'Affiche' in tx and 'À chiffrer' in tx, 'fiche devis : numéro, article, total')
+    chk('Chiffrer' in tx, 'fiche devis : action Chiffrer')
+    pg.keyboard.press('Escape')
+    pg.goto(base + '#/payments'); pg.wait_for_selector('.mg-tap'); pg.wait_for_timeout(600); pg.click('.mg-tap'); pg.wait_for_selector('dialog.od[open] .od-hero'); pg.wait_for_timeout(300)
+    tx = pg.inner_text('dialog.od'); chk('Airtel Money' in tx and 'AB12' in tx and 'Valider le paiement' in tx, 'fiche paiement + actions de validation')
+    pg.click('dialog.od [data-order]'); pg.wait_for_selector('dialog.od[open] .od-hero'); pg.wait_for_timeout(500)
+    chk('CMD-001' in pg.inner_text('dialog.od'), 'fiche paiement -> ouvre la commande liée')
+    pg.keyboard.press('Escape')
+    pg.goto(base + '#/clients'); pg.wait_for_selector('.mg-tap'); pg.wait_for_timeout(600); pg.click('.mg-tap'); pg.wait_for_selector('dialog.od[open] .od-hero,dialog.od[open] .od-card'); pg.wait_for_timeout(500)
+    tx = pg.inner_text('dialog.od'); chk('Awa Moussa' in tx and 'CMD-001' in tx and '150 000' in tx.replace('\u202f',' ').replace('\xa0',' '), 'fiche client : commandes et total')
+    pg.screenshot(path='/tmp/admin-test.png'); pg.keyboard.press('Escape')
+    pg.goto(base + '#/dashboard'); pg.wait_for_selector('.quick'); pg.click('#srch'); pg.fill('.pal input', 'DEV'); pg.wait_for_selector('.pal .res a[data-id]'); pg.wait_for_timeout(200)
+    pg.click('.pal .res a[data-k=quotes]'); pg.wait_for_selector('dialog.od[open] .od-hero'); pg.wait_for_timeout(300)
+    chk('DEV-001' in pg.inner_text('dialog.od') and pg.evaluate('location.hash') == '#/quotes', 'recherche globale -> fiche du devis')
+    pg.keyboard.press('Escape'); pg.click('#srch'); pg.fill('.pal input', 'CMD'); pg.wait_for_selector('.pal .res a[data-k=orders]'); pg.click('.pal .res a[data-k=orders]')
+    pg.wait_for_selector('dialog.od[open] .od-hero'); chk(True, 'recherche globale -> détail de la commande')
+    b.close()
+print('ERREURS:', errs); sys.exit(1 if errs else 0)

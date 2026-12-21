@@ -1,0 +1,40 @@
+/* V25 — Administration : listes lisibles, pastilles de statut, onglet avec compteur, raccourcis */
+.st-issued,.st-in_transit,.st-ordered,.st-submitted,.st-in_review{--c:var(--info)}
+.st-converted,.st-received,.st-accepted{--c:var(--ok)}
+.st-to_prepare,.st-draft{--c:var(--warn)}
+.st-expired,.st-void,.st-failed{--c:var(--bad)}
+/* Liste : filet de couleur selon le statut, montant en avant */
+.has-st{border-inline-start:4px solid var(--c)!important}
+.mg-item-top{align-items:center}
+.mg-amt{flex:none;max-width:48%;font:800 15px/1.2 var(--head,inherit);color:var(--ink);text-align:right;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.mg-item-st{margin:0 0 6px}
+.mg-item-top b{font-size:13px}
+/* Commandes : carte plus nette */
+.oc-top b{font-size:13.5px}
+.oc-amt b.amt{font:800 15px/1.2 var(--head,inherit);font-variant-numeric:tabular-nums}
+.oc-amt .chip{height:22px;padding:0 8px;font-size:11px}
+.order-quick button{display:inline-flex;align-items:center;gap:7px}
+.order-quick em{font-style:normal;min-width:20px;padding:1px 6px;border-radius:99px;background:color-mix(in srgb,currentColor 16%,transparent);font-size:11px;line-height:1.5;font-variant-numeric:tabular-nums}
+.order-quick em:empty{display:none}
+.of-more{grid-column:1/-1}
+.of-more summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--mut);font-size:12.5px;font-weight:700;list-style:none}
+.of-more summary::-webkit-details-marker{display:none}
+.of-more summary::after{content:"▾";margin-left:6px}
+.of-more[open] summary::after{content:"▴"}
+.of-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.of-grid select{grid-column:1/-1}
+/* Onglet du bas : pastille du nombre à traiter */
+#tabs a{position:relative}
+#tabs .tb{position:absolute;top:2px;left:calc(50% + 4px);min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:var(--bad);color:#fff;font:800 11px/18px "DM Sans",system-ui,sans-serif;text-align:center;font-style:normal;box-shadow:0 0 0 2px var(--night)}
+#tabs .tb[hidden]{display:none}
+/* Raccourcis du tableau de bord */
+.quick{display:flex;gap:8px;overflow-x:auto;margin:14px -16px 4px;padding:2px 16px 8px;scrollbar-width:none}
+.quick::-webkit-scrollbar{display:none}
+.quick a,.quick button{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font:650 12.5px/1 inherit;font-family:inherit;box-shadow:var(--sh);cursor:pointer;text-decoration:none}
+.quick svg.i{width:18px;height:18px;color:var(--gold)}
+@media(min-width:700px){.quick{margin-inline:0;padding-inline:0;flex-wrap:wrap;overflow:visible}}
+.order-quick{gap:5px}.order-quick button{flex:1 0 auto;justify-content:center;padding:0 9px;gap:5px;font-size:12px}
+/* Lignes cliquables et fiches */
+.mg-tap{cursor:pointer;transition:transform .15s}.mg-tap:active{transform:scale(.985)}.mg-tap:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+button.od-link{width:100%;border:0;background:none;padding:6px 0;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.od-card>.od-act{margin-top:8px;width:100%}

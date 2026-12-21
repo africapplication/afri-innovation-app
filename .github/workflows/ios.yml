@@ -1,0 +1,108 @@
+# Compile les applications iPhone (client ou admin) et les envoie sur TestFlight.
+# Les secrets Apple et Firebase iOS sont requis (voir PUBLICATION-STORES.md).
+name: iOS
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: "Application"
+        type: choice
+        options: [client, admin]
+        default: client
+jobs:
+  build:
+    runs-on: macos-latest
+    env:
+      DIR: ${{ inputs.app == 'admin' && 'android-admin' || '.' }}
+      BUNDLE: ${{ inputs.app == 'admin' && 'com.africinnovation.admin' || 'com.africinnovation.app' }}
+      FIREBASE_PLIST_B64: ${{ inputs.app == 'admin' && secrets.IOS_ADMIN_GOOGLE_SERVICE_INFO_PLIST_BASE64 || secrets.IOS_CLIENT_GOOGLE_SERVICE_INFO_PLIST_BASE64 }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - run: npm ci
+      - run: npm run build:apps
+      - name: Dépendances Capacitor iOS
+        if: inputs.app == 'admin'
+        run: npm install --prefix android-admin
+      - name: Projet iOS (Capacitor)
+        working-directory: ${{ env.DIR }}
+        run: |
+          npm install --no-save @capacitor/ios@^7.0.0
+          npx cap add ios
+          npx cap sync ios
+      - name: Configuration Firebase iOS et capacité APNs
+        working-directory: ${{ env.DIR }}/ios/App
+        env:
+          FIREBASE_PLIST_B64: ${{ env.FIREBASE_PLIST_B64 }}
+        run: |
+          test -n "$FIREBASE_PLIST_B64" || { echo "::error::Secret Firebase iOS manquant pour ${{ inputs.app }}"; exit 1; }
+          echo "$FIREBASE_PLIST_B64" | base64 --decode > "$RUNNER_TEMP/GoogleService-Info.plist"
+          plutil -lint "$RUNNER_TEMP/GoogleService-Info.plist"
+          mkdir -p App
+          cp "$RUNNER_TEMP/GoogleService-Info.plist" App/GoogleService-Info.plist
+          python3 "$GITHUB_WORKSPACE"/tools/ios-add-firebase-plist.py App.xcodeproj/project.pbxproj
+          python3 "$GITHUB_WORKSPACE"/tools/ios-firebase-messaging.py .
+          pod install
+          cat > App/App.entitlements <<'ENTITLEMENTS'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict><key>aps-environment</key><string>production</string></dict></plist>
+          ENTITLEMENTS
+          plutil -lint App/App.entitlements
+      - name: Certificat et profil de distribution
+        env:
+          CERT_B64: ${{ secrets.IOS_CERTIFICATE_P12_BASE64 }}
+          CERT_PASS: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          PROFILE_B64: ${{ inputs.app == 'admin' && secrets.IOS_ADMIN_PROFILE_BASE64 || secrets.IOS_CLIENT_PROFILE_BASE64 }}
+        run: |
+          test -n "$CERT_B64" && test -n "$PROFILE_B64" || { echo "::error::Certificat ou profil iOS manquant"; exit 1; }
+          KC="$RUNNER_TEMP/build.keychain"
+          security create-keychain -p tmp "$KC"
+          security set-keychain-settings -lut 21600 "$KC"
+          security unlock-keychain -p tmp "$KC"
+          security list-keychains -d user -s "$KC"
+          echo "$CERT_B64" | base64 -d > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -k "$KC" -P "$CERT_PASS" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k tmp "$KC"
+          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+          echo "$PROFILE_B64" | base64 -d > "$RUNNER_TEMP/app.mobileprovision"
+          security cms -D -i "$RUNNER_TEMP/app.mobileprovision" > "$RUNNER_TEMP/profile.plist"
+          PROFILE_BUNDLE=$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:application-identifier' "$RUNNER_TEMP/profile.plist" | sed 's/^[^.]*\.//')
+          test "$PROFILE_BUNDLE" = "${{ env.BUNDLE }}" || { echo "::error::Le profil iOS ne correspond pas au Bundle ID ${{ env.BUNDLE }}"; exit 1; }
+          APS=$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:aps-environment' "$RUNNER_TEMP/profile.plist" 2>/dev/null || true)
+          test "$APS" = "production" || { echo "::error::Le profil doit autoriser les notifications Push APNs en production"; exit 1; }
+          UUID=$(/usr/libexec/PlistBuddy -c 'Print UUID' "$RUNNER_TEMP/profile.plist")
+          cp "$RUNNER_TEMP/app.mobileprovision" "$HOME/Library/MobileDevice/Provisioning Profiles/$UUID.mobileprovision"
+          echo "PROFILE_UUID=$UUID" >> "$GITHUB_ENV"
+      - name: Archive
+        working-directory: ${{ env.DIR }}/ios/App
+        run: |
+          agvtool new-version -all ${{ github.run_number }}
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -sdk iphoneos \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" archive \
+            CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=${{ secrets.APPLE_TEAM_ID }} \
+            PROVISIONING_PROFILE_SPECIFIER="$PROFILE_UUID" CODE_SIGN_IDENTITY="Apple Distribution" \
+            CODE_SIGN_ENTITLEMENTS=App/App.entitlements
+          cat > "$RUNNER_TEMP/export.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict><key>method</key><string>app-store-connect</string><key>teamID</key><string>${{ secrets.APPLE_TEAM_ID }}</string>
+          <key>signingStyle</key><string>manual</string><key>provisioningProfiles</key><dict><key>${{ env.BUNDLE }}</key><string>$PROFILE_UUID</string></dict></dict></plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/App.xcarchive" -exportPath "$RUNNER_TEMP/out" -exportOptionsPlist "$RUNNER_TEMP/export.plist"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: afric-${{ inputs.app }}-ipa
+          path: "${{ runner.temp }}/out/*.ipa"
+      - name: Envoi TestFlight
+        env:
+          KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
+          ISSUER: ${{ secrets.APPSTORE_API_ISSUER_ID }}
+          KEY_P8: ${{ secrets.APPSTORE_API_KEY_P8 }}
+        run: |
+          test -n "$KEY_ID" && test -n "$ISSUER" && test -n "$KEY_P8" || { echo "::error::Clé App Store Connect incomplète"; exit 1; }
+          test -n "${{ secrets.APPLE_TEAM_ID }}" || { echo "::error::APPLE_TEAM_ID manquant"; exit 1; }
+          mkdir -p ~/.appstoreconnect/private_keys
+          echo "$KEY_P8" > ~/.appstoreconnect/private_keys/AuthKey_$KEY_ID.p8
+          xcrun altool --upload-app --type ios --file "$(ls "$RUNNER_TEMP"/out/*.ipa | head -1)" --apiKey "$KEY_ID" --apiIssuer "$ISSUER"

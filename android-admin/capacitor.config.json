@@ -1,0 +1,14 @@
+{
+  "appId": "com.africinnovation.admin",
+  "appName": "AFRIC Admin",
+  "webDir": "../admin",
+  "plugins": {
+    "PushNotifications": {
+      "presentationOptions": [
+        "badge",
+        "sound",
+        "alert"
+      ]
+    }
+  }
+}

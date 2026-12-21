@@ -1,0 +1,16 @@
+/* V1 — confort d'achat : bouton WhatsApp fixe, compteur du panier, message « Ajouté au panier » */
+.ib.cart-btn,.store-cart-link{position:relative}
+[data-cart-n]{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--gold);color:var(--night);font:700 11px/20px var(--font);text-align:center;box-shadow:0 0 0 2px var(--bg)}
+[data-cart-n][hidden]{display:none}
+.cart-btn.bump{animation:cartbump .45s}
+@keyframes cartbump{40%{transform:scale(1.18)}}
+.wa{position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);z-index:19;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:#25D366;color:#fff;box-shadow:0 6px 18px rgba(16,29,53,.28);transition:transform .15s}
+.wa:active{transform:scale(.92)}
+.wa svg.i{width:28px;height:28px;stroke-width:1.9}
+#view.cart~.wa,#view.login~.wa,#view.register~.wa,#view.forgot~.wa,#view.reset~.wa,#view.studio~.wa{display:none}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 148px);z-index:30;transform:translate(-50%,12px);opacity:0;display:flex;align-items:center;gap:10px;max-width:calc(100vw - 28px);padding:12px 16px;border-radius:16px;background:var(--night);color:#fff;font-size:14px;box-shadow:0 10px 30px rgba(16,29,53,.35);transition:opacity .2s,transform .2s;white-space:nowrap}
+#toast[hidden]{display:none}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#toast .ck{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#25D366;color:#fff;font-size:13px;font-weight:700}
+#toast a{margin-left:4px;color:var(--gold);font-weight:700}
+@media(prefers-reduced-motion:reduce){.cart-btn.bump{animation:none}#toast{transition:none}}

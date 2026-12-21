@@ -1,0 +1,18 @@
+AFRIC INNOVATION — Version 1.0 (version unique jusqu'à la finalisation du projet)
+=====================================================================================
+Toutes les améliorations sont intégrées à cette même version. Aucun numéro intermédiaire.
+
+Administration
+- Interface premium : catalogue en cartes, paramètres en français, en-têtes compacts, accueil à plat,
+  navigation « Plus » par catégories, formulaires modernes.
+- Photos produits : gestionnaire (voir, retirer, ajouter) + contrôle de lecture publique.
+- Messages d'erreur clairs en français ; produit conservé si seul l'envoi des photos échoue.
+- Lot 1 : devis et commandes saisis avec un formulaire à lignes
+  (catalogue produits/services, article libre, quantité, prix, remise, livraison, total en direct,
+  alerte de stock, contrôles précis). « Chiffrer » un devis reprend les lignes existantes.
+
+Base de données
+- database/v10_9_3_fix_public_media.sql : rend le bucket public-media public (à exécuter une fois si les photos
+  n'apparaissent pas dans l'application client).
+
+Utilisation : ouvrir l'administration dans Chrome (adresse en ligne) ou via l'APK Capacitor.

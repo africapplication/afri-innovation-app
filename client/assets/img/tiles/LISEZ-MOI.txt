@@ -1,0 +1,1 @@
+Déposez ici les images des boutons de l'accueil (services.jpg, realisations.jpg, contact.jpg), puis indiquez leur chemin dans js/config.js (TILE_IMAGES).

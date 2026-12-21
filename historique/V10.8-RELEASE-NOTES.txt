@@ -1,0 +1,2 @@
+AFRIC INNOVATION V10.8.0
+Variantes intégrées aux commandes, stock variante déduit atomiquement, prix promotionnel produit côté serveur, panier variant-aware. Voir documentation/V10.8-COMMERCE-ELECTRONIQUE.md.

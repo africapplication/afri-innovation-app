@@ -1,0 +1,3 @@
+AFRIC INNOVATION V10.6.0
+Paiement à la réception + mobile (validation manuelle) ; livraison + retrait en boutique.
+Voir documentation/V10.6-PAIEMENTS-LIVRAISON.md et database/v10_6_checkout_payments_delivery.sql.

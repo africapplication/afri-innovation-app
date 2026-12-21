@@ -1,0 +1,11 @@
+AFRIC INNOVATION V10.9.0
+Administration commerciale avancée.
+
+- Réparation de la gestion des photos services/réalisations/produits et affichage des photos des services sur le site client.
+- Création/édition/publication des produits avec prix barré, prix promotionnel, SKU, description et stock initial.
+- Gestion visuelle des variantes et mouvements de stock initial.
+- Rapports d'encaissements et de commandes sur 30, 90 jours ou 12 mois.
+- Navigation admin mobile améliorée.
+- Permissions RLS des variantes resserrées.
+
+Installation : voir documentation/V10.9-ADMINISTRATION-COMMERCIALE.md et exécuter database/v10_9_admin_commercial.sql dans Supabase.

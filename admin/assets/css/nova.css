@@ -1,0 +1,57 @@
+/* V19 — interface modernisée : surfaces souples, retour en verre, zones tactiles larges. */
+:root{--spring:cubic-bezier(.34,1.45,.5,1);--tint:color-mix(in srgb,var(--gold) 16%,transparent)}
+
+/* En-tête */
+#top .bar>*{transform:none}
+#top .bar .ib{width:44px;height:44px;border-radius:50%;background:var(--card);border:1px solid var(--line);box-shadow:0 4px 14px rgba(16,29,53,.07);transition:scale .25s var(--spring)}
+#top .bar .ib:active{scale:.9}
+
+/* Bouton retour en verre */
+#top .bar .ib.back{width:48px;height:44px;border-radius:22px;border:1px solid color-mix(in srgb,var(--ink) 10%,transparent);background:linear-gradient(160deg,color-mix(in srgb,var(--card) 96%,var(--gold)),color-mix(in srgb,var(--card) 70%,var(--bg)));box-shadow:inset 0 1px 1px rgba(255,255,255,.7),inset 0 -2px 5px rgba(197,164,109,.18),0 8px 20px rgba(16,29,53,.16);color:var(--ink);transition:scale .35s var(--spring),width .35s var(--spring);animation:back-in .45s var(--spring)}
+:root[data-theme="dark"] #top .bar .ib.back{box-shadow:inset 0 1px 1px rgba(255,255,255,.16),0 8px 20px rgba(0,0,0,.4)}
+#top .bar .ib.back[hidden]{display:none}
+#top .bar .ib.back svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;translate:-1px 0}
+#top .bar .ib.back:active{width:58px;scale:.95}
+#top .bar .ib.back:active svg{translate:-4px 0}
+@keyframes back-in{from{opacity:0;scale:.5;translate:10px 0}}
+
+/* Geste de retour : la goutte s'étire depuis le bord */
+.swipe-back{position:fixed;z-index:40;left:0;top:50%;width:0;height:96px;margin-top:-48px;display:grid;place-items:center;overflow:hidden;border-radius:0 48px 48px 0;background:#101D35;color:#ecd197;opacity:0;pointer-events:none}
+.swipe-back svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.swipe-back.ok{background:#C5A46D;color:#101D35}
+
+/* Titres */
+#view>h1.t{font-size:clamp(28px,8vw,34px);letter-spacing:-.03em;line-height:1.1;margin-bottom:6px}
+.home-section-heading .home-kicker,.home-contact-strip .home-kicker{display:none}
+.home-see-all{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:999px;background:var(--tint);color:var(--ink)}
+
+/* Cartes et listes */
+.home-service-card,.home-work-card,.store-card,.service-tile,.work-card,.order-card,.card,.kc,.it,.empty{border-radius:24px}
+#view .sx-group{border-radius:26px}
+#view .sx-group .sx-row{min-height:68px}
+#view .sx-row>i{width:42px;height:42px;border-radius:50%}
+.px-stats a,.px-quick a{border-radius:22px}
+.px-seg{border-radius:999px}
+.px-seg button{border-radius:999px}
+.px-seg [aria-checked="true"]{background:var(--night);color:#ecd197}
+input.sx-switch{appearance:none;width:52px;height:32px;flex:none;border-radius:99px;background:var(--line) radial-gradient(circle 12px,#fff 98%,transparent) -10px 0/100% 100% no-repeat;transition:.25s;cursor:pointer}
+input.sx-switch:checked{background-color:var(--gold);background-position:10px 0}
+
+/* Boutons et champs */
+.pill,.sx-btn{min-height:50px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center}
+#view input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=color]),#view select,#view textarea{min-height:52px;border-radius:16px;font-size:14.5px}
+#view :is(input,select,textarea):focus{outline:2px solid var(--gold);outline-offset:1px}
+.empty>i{border-radius:50%;background:var(--tint)}
+
+/* Barre de navigation flottante */
+#nav,#tabs{border-radius:999px;padding:6px}
+#nav a,#tabs a,#tabs button{height:54px;border-radius:999px;transition:background .25s,color .25s,scale .3s var(--spring)}
+#nav a:active,#tabs a:active,#tabs button:active{scale:.92}
+#nav a.on svg{animation:hop .45s var(--spring)}
+@keyframes hop{50%{translate:0 -3px}}
+
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){#top .bar .ib,#nav a,#tabs a,#nav svg{animation:none!important;transition:none!important}}
+#top .bar:has(.back:not([hidden])) .lg img{display:none}
+#top .bar:has(.back:not([hidden])) .lg{font-size:12.5px}
+.home-section-heading a.home-see-all{color:var(--ink)}

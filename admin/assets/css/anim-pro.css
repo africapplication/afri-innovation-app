@@ -1,0 +1,129 @@
+/* ===== Animations Afric Innovation (client + admin) — LOT ANIMATIONS =====
+   Règles : durées 150–450 ms, uniquement transform / opacity, désactivé si « réduire les animations ». */
+:root{--spring:cubic-bezier(.34,1.45,.5,1);--ease:cubic-bezier(.22,1,.36,1)}
+@media (prefers-reduced-motion:no-preference){
+:root:not([data-motion="off"]){
+
+/* 1. Skeleton + fondu des images (opacité seulement : ni flou ni agrandissement) */
+img.ai-wait{opacity:0}
+img.ai-in{animation:ai-focus .25s ease-out}
+@keyframes ai-focus{from{opacity:0}}
+:is(.store-photo,.service-tile-image,.work-image,.product-detail-image,.pv-media,.home-service-card,.home-work-card):has(>img.ai-wait){position:relative;overflow:hidden;background:color-mix(in srgb,var(--line) 70%,transparent)}
+:is(.store-photo,.service-tile-image,.work-image,.product-detail-image,.pv-media,.home-service-card,.home-work-card):has(>img.ai-wait)::after{content:"";position:absolute;inset:0;background:rgba(255,255,255,.4);animation:ai-pulse 1s ease-in-out infinite alternate}
+:root[data-theme="dark"] :is(.store-photo,.service-tile-image,.work-image,.product-detail-image,.pv-media,.home-service-card,.home-work-card):has(>img.ai-wait)::after{background:rgba(197,164,109,.16)}
+.ai-skel,.px-skel{position:relative;overflow:hidden;border-radius:16px;background:color-mix(in srgb,var(--line) 75%,transparent);animation:none}
+.ai-skel::after,.px-skel::after{content:"";position:absolute;inset:0;background:rgba(255,255,255,.4);animation:ai-pulse 1s ease-in-out infinite alternate}
+
+/* 2. Panier : vol de la vignette + rebond du badge */
+.ai-fly{position:fixed;z-index:80;margin:0;border-radius:14px;object-fit:cover;pointer-events:none;box-shadow:0 10px 26px rgba(16,29,53,.35);will-change:transform,opacity}
+[data-cart-n].pop{animation:ai-pop .5s var(--spring)}
+@keyframes ai-pop{from{scale:.3;opacity:.4}60%{scale:1.25}}
+.cart-btn.bump{animation:ai-bump .5s var(--spring)}
+@keyframes ai-bump{35%{scale:1.2;rotate:-8deg}70%{scale:.95;rotate:5deg}}
+
+/* 3. Transitions entre pages */
+#view.ai-fwd,#view.ai-back{animation:ai-view .22s ease-out}
+@keyframes ai-in-r{from{opacity:0;translate:26px 0}}
+@keyframes ai-in-l{from{opacity:0;translate:-26px 0}}
+
+/* 4. Validation : coche dessinée + confettis */
+.ai-ok-layer{position:fixed;inset:0;z-index:90;display:grid;place-items:center;pointer-events:none}
+.ai-ok-ball{width:104px;height:104px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(150deg,#d8bd88,#C5A46D);box-shadow:0 18px 44px rgba(16,29,53,.35);animation:ai-ball 1.5s var(--spring) forwards}
+.ai-ok-ball svg{width:58px;height:58px;fill:none;stroke:#101D35;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.ai-ok-ball path{stroke-dasharray:48;stroke-dashoffset:48;animation:ai-draw .5s .25s ease forwards}
+@keyframes ai-ball{0%{scale:.2;opacity:0}22%{scale:1.08;opacity:1}30%{scale:1}85%{scale:1;opacity:1}100%{scale:.85;opacity:0}}
+@keyframes ai-draw{to{stroke-dashoffset:0}}
+.ai-conf{position:fixed;z-index:89;width:9px;height:14px;border-radius:2px;pointer-events:none}
+.ai-ok{position:relative}
+.ai-ok::after{content:"✓";display:inline-block;margin-left:8px;font-weight:900;animation:ai-pop .45s var(--spring)}
+
+/* 5. Feuilles du bas, fenêtres, toasts */
+dialog[open]::backdrop{animation:ai-fade .25s ease}
+@keyframes ai-fade{from{opacity:0}}
+.work-detail-dialog[open],dialog.pv[open]{animation:ai-zoom .3s var(--ease)}
+@keyframes ai-zoom{from{opacity:0;scale:.92;translate:0 18px}}
+#toast.show{animation:ai-toast .45s var(--spring)}
+@keyframes ai-toast{from{opacity:0;scale:.85;translate:0 20px}}
+#toast .ck{animation:ai-pop .5s .1s var(--spring) backwards}
+
+/* 6. Navigation : bascule d'icône et indicateur (admin) */
+#tabs .on svg,#tabs a.on svg{animation:ai-hop .45s var(--spring)}
+@keyframes ai-hop{50%{translate:0 -4px}}
+#tabs>div{position:relative}
+
+/* 7. Formulaires : secousse en cas d'erreur, apparition des messages */
+.ai-shake{animation:ai-shake .45s ease}
+@keyframes ai-shake{20%{translate:-8px 0}40%{translate:7px 0}60%{translate:-5px 0}80%{translate:3px 0}}
+.er,.ok{animation:ai-in-r .3s var(--ease)}
+.fm input:invalid:not(:placeholder-shown),.fm input[aria-invalid="true"]{border-color:#be123c}
+.fm input:focus,.fm select:focus,.fm textarea:focus{transition:border-color .2s,box-shadow .2s}
+
+/* 8. Favori (cœur) */
+:is(.fav,.heart,[data-fav]).on,:is(.fav,.heart,[data-fav])[aria-pressed="true"]{animation:ai-beat .5s var(--spring)}
+@keyframes ai-beat{30%{scale:1.35}60%{scale:.9}}
+
+/* 9. Tirer pour actualiser */
+.ai-ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 64px);z-index:60;width:46px;height:46px;margin-left:-23px;border-radius:50%;display:grid;place-items:center;background:var(--card);border:1px solid var(--gold);box-shadow:0 8px 22px rgba(16,29,53,.22);opacity:0;pointer-events:none;will-change:transform,opacity}
+.ai-ptr img{width:28px;height:26px;object-fit:contain}
+.ai-ptr.spin img{animation:spin .8s linear infinite}
+
+/* 10. Écran de démarrage : logo + balayage doré */
+#splash img{animation:ai-logo .75s var(--spring) backwards!important}
+@keyframes ai-logo{from{opacity:0;scale:.35;rotate:-18deg}}
+#splash h1{background:linear-gradient(100deg,#fff 0,#fff 36%,#ecd197 50%,#fff 64%,#fff 100%) 100% 0/250% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;animation:ai-shine 1.5s .35s ease-out forwards!important}
+@keyframes ai-shine{to{background-position:0 0}}
+
+/* 11. Galerie / cartes : zoom doux */
+@media(hover:hover){.work-image img,.store-photo>img,.service-tile-image>img,.home-work-card>img,.home-service-card>img{transition:transform .5s var(--ease)}
+.work-card:hover .work-image img,.store-card:hover .store-photo>img,.service-tile:hover .service-tile-image>img,.home-work-card:hover>img,.home-service-card:hover>img{transform:scale(1.06)}}
+
+/* 12. Suivi de commande : étapes qui se remplissent une à une */
+.ord-progress:before,.ord-timeline li:not(:last-child):before{transform-origin:left center;animation:ai-line .8s .1s var(--ease) backwards}
+.ord-timeline li:not(:last-child):before{transform-origin:center top;animation-name:ai-line-v}
+@keyframes ai-line{from{scale:0 1}}
+@keyframes ai-line-v{from{scale:1 0}}
+.ord-progress li.done>span,.ord-progress li.current>span,.ord-timeline li.done>i,.ord-timeline li.current>i{animation:ai-pop .45s var(--spring) backwards}
+.ord-progress li:nth-child(1)>span,.ord-timeline li:nth-child(1)>i{animation-delay:.1s}
+.ord-progress li:nth-child(2)>span,.ord-timeline li:nth-child(2)>i{animation-delay:.25s}
+.ord-progress li:nth-child(3)>span,.ord-timeline li:nth-child(3)>i{animation-delay:.4s}
+.ord-progress li:nth-child(4)>span,.ord-timeline li:nth-child(4)>i{animation-delay:.55s}
+.ord-progress li:nth-child(n+5)>span,.ord-timeline li:nth-child(n+5)>i{animation-delay:.7s}
+.ord-progress li.current>span,.ord-timeline li.current>i{position:relative}
+.ord-progress li.current>span::after,.ord-timeline li.current>i::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid var(--gold);scale:1.25;opacity:.45}
+.trk-pay-bar i,.pay-bar i{animation:ai-bar .8s .2s var(--ease) backwards}
+@keyframes ai-bar{from{clip-path:inset(0 100% 0 0)}}
+
+/* 13. Admin : nouvelle ligne en surbrillance */
+.ai-new{animation:ai-new 2.6s ease-out}
+@keyframes ai-new{0%{background-color:color-mix(in srgb,var(--gold) 45%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 55%,transparent)}100%{box-shadow:0 0 0 0 transparent}}
+.ai-out{overflow:hidden;animation:ai-collapse .35s var(--ease) forwards}
+@keyframes ai-collapse{to{opacity:0;max-height:0;margin-block:0;padding-block:0;border-width:0;translate:-30px 0}}
+
+/* 14. Carrousel : plus d'agrandissement continu des photos */
+}}
+
+/* @keyframes remontées au niveau racine : à l'intérieur du bloc imbriqué ci-dessus elles étaient ignorées (coche, halo, logo, etc. ne s'animaient pas) */
+@media (prefers-reduced-motion:no-preference){
+@keyframes ai-view{from{opacity:.35}}
+@keyframes ai-focus{from{opacity:0}}
+@keyframes ai-pulse{from{opacity:.25}to{opacity:1}}
+@keyframes ai-pop{from{scale:.3;opacity:.4}60%{scale:1.25}}
+@keyframes ai-bump{35%{scale:1.2;rotate:-8deg}70%{scale:.95;rotate:5deg}}
+@keyframes ai-in-r{from{opacity:0;translate:26px 0}}
+@keyframes ai-in-l{from{opacity:0;translate:-26px 0}}
+@keyframes ai-ball{0%{scale:.2;opacity:0}22%{scale:1.08;opacity:1}30%{scale:1}85%{scale:1;opacity:1}100%{scale:.85;opacity:0}}
+@keyframes ai-draw{to{stroke-dashoffset:0}}
+@keyframes ai-fade{from{opacity:0}}
+@keyframes ai-zoom{from{opacity:0;scale:.92;translate:0 18px}}
+@keyframes ai-toast{from{opacity:0;scale:.85;translate:0 20px}}
+@keyframes ai-hop{50%{translate:0 -4px}}
+@keyframes ai-shake{20%{translate:-8px 0}40%{translate:7px 0}60%{translate:-5px 0}80%{translate:3px 0}}
+@keyframes ai-beat{30%{scale:1.35}60%{scale:.9}}
+@keyframes ai-logo{from{opacity:0;scale:.35;rotate:-18deg}}
+@keyframes ai-shine{to{background-position:0 0}}
+@keyframes ai-line{from{scale:0 1}}
+@keyframes ai-line-v{from{scale:1 0}}
+@keyframes ai-bar{from{clip-path:inset(0 100% 0 0)}}
+@keyframes ai-new{0%{background-color:color-mix(in srgb,var(--gold) 45%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 55%,transparent)}100%{box-shadow:0 0 0 0 transparent}}
+@keyframes ai-collapse{to{opacity:0;max-height:0;margin-block:0;padding-block:0;border-width:0;translate:-30px 0}}
+}

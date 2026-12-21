@@ -1,0 +1,112 @@
+/* V20 — fiches en feuille mobile, bouton retour de nouvelle génération, listes à statuts colorés. */
+:root{--ok:#1E8E5A;--warn:#B7791F;--bad:#C0392B;--info:#2F6FDE;--ease:cubic-bezier(.22,1,.36,1)}
+:root[data-theme="dark"]{--ok:#3DD598;--warn:#F2B24C;--bad:#FF7A6B;--info:#7FB0FF}
+
+/* Pastilles de statut */
+.chip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:99px;font:700 10.5px/1 "DM Sans",system-ui,sans-serif;letter-spacing:.01em;white-space:nowrap;background:color-mix(in srgb,var(--c,var(--mut)) 14%,transparent);color:var(--c,var(--mut))}
+.chip i{width:7px;height:7px;border-radius:50%;background:currentColor}
+.st-pending,.st-requested{--c:var(--warn)}.st-confirmed,.st-in_production{--c:var(--info)}.st-ready,.st-validated,.st-delivered,.st-paid{--c:var(--ok)}.st-cancelled,.st-rejected{--c:var(--bad)}
+
+/* Liste des commandes */
+.list .it.oc{display:flex;align-items:center;gap:14px;padding:14px 14px 14px 12px;border-radius:24px;text-align:left;transition:transform .25s var(--ease),box-shadow .25s}
+.list .it.oc:active{transform:scale(.975)}
+.oc-av{flex:none;width:46px;height:46px;border-radius:16px;display:grid;place-items:center;font:800 13.5px/1 "DM Sans",sans-serif;color:#ecd197;background:linear-gradient(145deg,var(--night),var(--deep))}
+.oc-av.lg{width:52px;height:52px;border-radius:18px;font-size:15.5px}
+.oc-main{flex:1;min-width:0;display:grid;gap:5px}
+.oc-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.oc-top b{font-size:12.5px;letter-spacing:-.01em}
+.oc-name{font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.oc-meter,.od-meter{display:block;height:5px;border-radius:9px;background:color-mix(in srgb,var(--ink) 9%,transparent);overflow:hidden}
+.oc-meter i,.od-meter i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--gold),#e6cb93)}
+.oc-main small{font-size:11px}
+.oc-amt{flex:none;display:grid;justify-items:end;gap:6px}
+.oc-amt b{font-size:12px;white-space:nowrap}.oc-amt svg{width:18px;height:18px;opacity:.4}
+
+/* Feuille de détail */
+dialog.od{box-sizing:border-box;width:min(560px,100%);max-width:100%;max-height:94dvh;margin:auto 0 0;padding:0;display:none;flex-direction:column;overflow:hidden;border:0;border-radius:32px 32px 0 0;background:var(--bg);color:var(--ink);box-shadow:0 -20px 60px rgba(8,15,29,.35);transition:transform .3s var(--ease)}
+dialog.od[open]{display:flex;animation:od-up .42s var(--ease)}
+@keyframes od-up{from{transform:translateY(100%)}}
+@media(min-width:601px){dialog.od{margin:auto;border-radius:32px;max-height:90dvh}}
+dialog.od::backdrop{background:rgba(10,19,37,.55);backdrop-filter:blur(8px) saturate(1.2)}
+
+.od-bar{position:relative;flex:none;display:flex;align-items:center;gap:12px;padding:22px 16px 12px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(14px);border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent);touch-action:none}
+.od-bar .grab{position:absolute;top:8px;left:50%;width:38px;height:5px;margin:0;translate:-50% 0;border-radius:9px;background:color-mix(in srgb,var(--ink) 20%,transparent)}
+.od-ttl{flex:1;min-width:0}.od-ttl small{display:block;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.od-ttl h2{margin:1px 0 0!important;font-size:17px!important;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Bouton retour nouvelle génération : verre, reflet doré, étirement au toucher */
+.od-back{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:var(--ink);cursor:pointer;border:1px solid color-mix(in srgb,var(--gold) 55%,transparent);background:linear-gradient(155deg,color-mix(in srgb,var(--card) 92%,#fff),color-mix(in srgb,var(--card) 68%,var(--gold)));box-shadow:inset 0 1px 1px rgba(255,255,255,.75),inset 0 -3px 6px rgba(197,164,109,.2),0 8px 18px rgba(16,29,53,.16);transition:width .3s var(--ease),scale .2s var(--ease)}
+.od-back svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;transition:translate .25s var(--ease)}
+.od-back:active{width:56px;scale:.95}.od-back:active svg{translate:-4px 0}
+.od-back:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+:root[data-theme="dark"] .od-back{box-shadow:inset 0 1px 1px rgba(255,255,255,.18),0 8px 18px rgba(0,0,0,.45)}
+
+.od-body{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:16px 16px 28px;display:grid;gap:12px;align-content:start}
+.od-card,.od-hero,.od-steps{background:var(--card);border:1px solid color-mix(in srgb,var(--line) 80%,transparent);border-radius:24px;padding:16px;box-shadow:0 1px 2px rgba(16,29,53,.04),0 8px 24px rgba(16,29,53,.05);animation:od-in .45s var(--ease) backwards}
+.od-body>*:nth-child(2){animation-delay:.04s}.od-body>*:nth-child(3){animation-delay:.08s}.od-body>*:nth-child(4){animation-delay:.12s}.od-body>*:nth-child(5){animation-delay:.16s}.od-body>*:nth-child(n+6){animation-delay:.2s}
+@keyframes od-in{from{opacity:0;translate:0 14px}}
+.od-card h3{display:flex;align-items:center;gap:10px;margin:0 0 10px!important;font-size:13.5px!important;font-weight:800}
+.od-card h3 i{width:30px;height:30px;border-radius:11px;display:grid;place-items:center;background:var(--tint)}.od-card h3 svg{width:17px;height:17px}
+.od-card h3 em{margin-left:auto;font:700 11px "DM Sans",sans-serif;font-style:normal;padding:3px 9px;border-radius:99px;background:var(--tint)}
+.od-none{margin:0;color:var(--mut);font-size:12px}
+
+.od-hero{display:grid;gap:16px;color:#f7f5f0;border:0;background:radial-gradient(120% 140% at 100% 0,rgba(111,140,200,.28),transparent 60%),linear-gradient(150deg,var(--night),var(--deep))}
+.od-hero small{display:block;font-size:11px;opacity:.75}.od-hero strong{display:block;margin:4px 0 2px;font-size:clamp(28px,9vw,36px);letter-spacing:-.03em;color:#ecd197;font-variant-numeric:tabular-nums}.od-hero>div>span{font-size:11px;opacity:.75}
+.od-pay{padding:12px 14px;border-radius:18px;background:rgba(255,255,255,.09);display:grid;gap:8px}.od-pay b{font-size:12.5px}
+.od-pay.ok b{color:#6fe0ad}.od-pay.due b{color:#ffd28a}.od-hero .od-meter{background:rgba(255,255,255,.16)}
+
+.od-steps{display:flex;list-style:none;margin:0;padding:16px 10px 14px;overflow-x:auto;scrollbar-width:none}.od-steps::-webkit-scrollbar{display:none}
+.od-steps li{position:relative;flex:1 0 64px;display:grid;justify-items:center;gap:7px;text-align:center;font-size:11px;font-weight:600;color:var(--mut)}
+.od-steps li::before{content:"";position:absolute;top:13px;right:50%;width:100%;height:3px;background:var(--line)}
+.od-steps li:first-child::before{display:none}.od-steps li.done::before,.od-steps li.now::before{background:var(--gold)}
+.od-steps i{position:relative;z-index:1;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:700 11px "DM Sans",sans-serif;font-style:normal;background:var(--bg);border:2px solid var(--line)}
+.od-steps li.done i{background:var(--gold);border-color:var(--gold);color:var(--night)}.od-steps li.done svg{width:15px;height:15px;stroke-width:3}
+.od-steps li.now{color:var(--ink)}.od-steps li.now i{border-color:var(--gold);color:var(--ink);box-shadow:0 0 0 5px var(--tint)}
+.od-cancel{margin:0;padding:14px 16px;border-radius:20px;background:color-mix(in srgb,var(--bad) 12%,transparent);color:var(--bad);font-weight:700;font-size:12.5px}
+
+.od-client{display:flex;align-items:center;gap:14px}.od-client>div{flex:1;min-width:0}.od-client b{display:block;font-size:14.5px}.od-client small{display:block;margin-top:2px;font-size:11.5px}
+.od-round{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--tint);color:var(--ink);transition:scale .2s var(--ease)}.od-round:active{scale:.9}.od-round.wa{background:color-mix(in srgb,#25D366 20%,transparent);color:#128C4A}
+
+.od-item,.od-pm{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.od-card h3+.od-item,.od-card h3+.od-pm{border-top:0;padding-top:2px}
+.od-item>div,.od-pm>div{flex:1;min-width:0}.od-item b,.od-pm b{display:block;font-size:12.5px;line-height:1.3}.od-item small,.od-pm small{font-size:11px;margin-top:2px}
+.od-item strong,.od-pm strong{font-size:12.5px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.od-item .q{flex:none;min-width:38px;height:30px;padding:0 8px;display:grid;place-items:center;border-radius:10px;background:var(--tint);font:800 11px "DM Sans",sans-serif}
+.od-pm>i{flex:none;width:40px;height:40px;border-radius:14px;display:grid;place-items:center;background:var(--tint)}.od-pm>i svg{width:19px;height:19px}
+
+.od-sum{display:grid;gap:2px;padding:8px 16px}.od-sum .ol{padding:11px 0;border:0;font-size:12.5px}.od-sum .ol+.ol{border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.od-sum .ol span{color:var(--mut)}.od-sum .disc b{color:var(--ok)}
+.od-sum .tot{padding:14px 0 10px;border-top:1px dashed var(--line)!important}.od-sum .tot span{color:var(--ink);font-weight:700}.od-sum .tot b{font-size:18px;letter-spacing:-.02em}
+
+.od-tl{list-style:none;margin:0;padding:0}.od-tl li{position:relative;display:flex;gap:14px;padding:0 0 18px}.od-tl li:last-child{padding-bottom:2px}
+.od-tl li::before{content:"";position:absolute;left:6px;top:16px;bottom:0;width:2px;background:var(--line)}.od-tl li:last-child::before{display:none}
+.od-tl i{flex:none;width:14px;height:14px;margin-top:3px;border-radius:50%;background:var(--card);border:3px solid var(--gold)}.od-tl li.last i{background:var(--gold);box-shadow:0 0 0 5px var(--tint)}
+.od-tl b{display:block;font-size:12.5px}.od-tl small{font-size:11px}
+.od-note{margin:0;font-size:12.5px;line-height:1.6;white-space:pre-wrap}
+.od-err{margin:0;padding:16px;border-radius:18px;background:color-mix(in srgb,var(--bad) 12%,transparent);color:var(--bad)}
+.od-sk{height:92px;border-radius:24px;background:linear-gradient(100deg,var(--card) 30%,var(--tint) 50%,var(--card) 70%) 0 0/250% 100%;animation:od-sh 1.2s linear infinite}.od-sk.s{height:56px}
+@keyframes od-sh{to{background-position:-150% 0}}
+
+/* Barre d’actions fixée en bas */
+.od-dock{flex:none;display:flex;gap:10px;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));overflow-x:auto;scrollbar-width:none;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(16px);border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.od-dock::-webkit-scrollbar{display:none}
+.od-act{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:700 12.5px "DM Sans",system-ui,sans-serif;white-space:nowrap;cursor:pointer;transition:scale .2s var(--ease)}
+.od-act:active{scale:.95}.od-act:first-child:not(.wa){background:var(--night);color:#ecd197;border-color:var(--night)}
+.od-act.wa{background:#25D366;color:#06351c;border-color:#25D366}.od-act svg{width:18px;height:18px}
+:root[data-theme="dark"] .od-act:first-child:not(.wa){background:var(--gold);color:var(--night);border-color:var(--gold)}
+
+@media(prefers-reduced-motion:reduce){dialog.od[open],.od-card,.od-hero,.od-steps,.od-sk{animation:none!important}.od-back,.od-act,.oc,dialog.od{transition:none!important}}
+
+/* Boutons de fermeture des autres fenêtres et du menu « Plus » : même style que le retour */
+.dlg-x,.sheet-close{width:44px;height:44px;border-radius:50%;display:inline-grid;place-items:center;color:var(--ink);border:1px solid color-mix(in srgb,var(--gold) 50%,transparent);background:linear-gradient(155deg,color-mix(in srgb,var(--card) 92%,#fff),color-mix(in srgb,var(--card) 70%,var(--gold)));box-shadow:inset 0 1px 1px rgba(255,255,255,.7),0 6px 14px rgba(16,29,53,.14);transition:scale .2s var(--ease)}
+.dlg-x:active,.sheet-close:active{scale:.9}
+@media(max-width:600px){dialog:not(.pal):not(.od):not(.guide)[open]{animation:od-up .4s var(--ease)}}
+
+/* Correctif carte « Total de la commande » : textes lisibles sur fond sombre (la règle .od small les rendait gris) */
+.od-hero small,.od-hero .od-pay small{color:#c9d3e4!important;opacity:1}
+.od-hero>div>small{color:#aebbd2!important;font-weight:600;letter-spacing:.02em}
+.od-hero>div>span{color:#e4e9f2;opacity:1}
+.od-hero .od-pay small{font-weight:600}
+.od-hero .od-meter{background:rgba(255,255,255,.22)}
+.od-hero .od-meter i{background:linear-gradient(90deg,#C5A46D,#f0d9a0)}
+.od-pay.ok b{color:#7ee8b6}.od-pay.due b{color:#ffd28a}

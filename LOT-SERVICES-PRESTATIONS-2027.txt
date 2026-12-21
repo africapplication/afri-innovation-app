@@ -1,0 +1,8 @@
+
+LOT SERVICES & PRESTATIONS 2027
+- Refonte de la page client Services : introduction éditoriale, recherche, filtres par catégorie, compteurs et cartes enrichies.
+- Affichage des descriptions, tarifs indicatifs et unités de prix depuis la table services existante.
+- Les prestations inactives sont masquées côté client ; catalogue local de secours conservé.
+- Panier et demande de devis utilisent les parcours existants.
+- Palette de couleurs et schéma Supabase inchangés. Aucun SQL exécuté.
+- Tests de connexion Supabase et parcours Android à effectuer dans l'environnement de déploiement.

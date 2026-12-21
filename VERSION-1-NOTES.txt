@@ -1,0 +1,108 @@
+AFRIC INNOVATION — VERSION 1 (V1)
+Contenu : application client + administration + base de données. Cette version regroupe les 3 lots d'améliorations et le correctif des photos produit.
+Ordre de lecture : lot 1 (vitesse), lot 2 (photos), correctif, lot 3 (administration et confort d'achat).
+
+LOT 1 : Supabase intégré + JavaScript regroupé (client)
+
+1. SUPABASE EN LOCAL
+- La bibliothèque est maintenant dans client/assets/vendor/supabase.js (version 2.58.0, 126 Ko, 35 Ko compressé).
+- Plus aucune requête vers cdn.jsdelivr.net dans l'application client : une connexion en moins à ouvrir (DNS, TLS) sur les réseaux mobiles.
+- Le service worker n'attend plus ni ne copie de bibliothèque externe.
+
+2. JAVASCRIPT REGROUPÉ
+- Les ~40 fichiers de client/js/ sont assemblés et compressés en UN seul fichier : client/assets/app.js (214 Ko, 65 Ko compressé, Supabase compris).
+- Avant : une trentaine de fichiers chargés en cascade + 1 fichier externe. Maintenant : 1 requête.
+- index.html charge assets/app.js ; sw.js (v1) l'installe en premier avec le strict nécessaire.
+- Les sources restent dans client/js/ (c'est là qu'on modifie le code).
+
+SI VOUS MODIFIEZ LE CODE (client/js/)
+  npm install                 (une fois)
+  node tools/build-js.mjs     (régénère client/assets/app.js)
+  python3 tools/bundle-css.py (si les CSS changent)
+Pour mettre à jour Supabase : changer la version dans package.json, npm install, puis npm run build:vendor et node tools/build-js.mjs.
+
+VÉRIFICATIONS
+- tests/test.py : 20 pages + studio OK (le test construit lui-même une version avec un faux Supabase ; il faut avoir fait npm install).
+- Test avec la vraie bibliothèque : 1 seul fichier JS demandé, 0 requête externe, 0 erreur, pages Services / Boutique / Panier OK, cache hors ligne installé.
+
+FICHIERS
+- Nouveaux : client/assets/app.js, client/assets/vendor/supabase.js, tools/build-js.mjs, tests/supabase-stub.js, V1-RELEASE-NOTES.txt.
+- Modifiés : client/index.html, client/sw.js, client/js/supabase.js, client/js/offline.js, client/js/prefs.js (v1), package.json, tests/test.py.
+- L'administration n'a pas été modifiée (elle charge encore Supabase depuis l'extérieur ; traité avec le lot 3).
+
+
+=====================================================================
+LOT 2 : compression des photos à l'envoi + photos de services distinctes
+=====================================================================
+
+3. COMPRESSION AUTOMATIQUE DES PHOTOS (administration)
+- Toute photo envoyée depuis l'administration (produits, réalisations, services, publications, médiathèque) est réduite sur l'appareil : 900 px maximum (largeur ou hauteur), format WebP, qualité 80 %.
+- Une seule fonction (admin/js/images.js, compressImage) remplace les 4 copies qui existaient et qui limitaient à 1 800 px.
+- Test : photo de 3000 × 2000 px (390 Ko) → 900 × 600 px en WebP, 31 Ko.
+- Les photos déjà enregistrées ne sont pas modifiées ; seules les nouvelles sont allégées. Pour alléger une ancienne photo : la remplacer depuis l'administration.
+- Les textes d'aide de la médiathèque indiquent la nouvelle règle.
+- admin/sw.js passe en v1.
+
+4. PHOTOS DE SERVICES DISTINCTES (client)
+- Chaque service a désormais sa propre photo, choisie selon son nom (liste SERVICE_PHOTOS dans client/js/config.js) :
+    Création graphique → infographie · Impression de documents → imprimante · Photocopie → copieur (autre photo) · Saisie de documents → saisie au clavier
+    Sérigraphie → maillot floqué · Impression sur T-shirts → T-shirts · Mugs, bols, porte-clés → objets personnalisés · Affiches → poste de création
+    Bâches et vinyles → bannière · Gadgets publicitaires → casquette, sac, gourde · Autres prestations → mug et T-shirt AFRIC INNOVATION
+  11 services sur 15 ont une photo différente (avant : la même imprimante pour 6 services).
+- Les 4 services sans photo adaptée (Scannage, Reproduction, Cartes de visite, Fournitures scolaires) affichent une vignette bleu nuit avec leur icône, plutôt qu'une photo qui ne correspond pas. À REMPLACER : envoyez-moi une photo pour chacun, ou téléversez-la depuis l'administration (Médiathèque > Services) ; une photo envoyée depuis l'administration prend toujours le dessus.
+- La photo d'un service ajoutée depuis l'administration (image_path) reste prioritaire sur celles de l'application.
+
+FICHIERS (lot 2)
+- Modifiés : admin/js/images.js, admin/js/actions.js, admin/js/pages/media.js, admin/js/pages/publications.js, admin/sw.js, client/js/config.js, client/js/pages/services.js, client/assets/css/v22.css et bundle.css, client/assets/app.js (reconstruit), client/sw.js.
+
+
+=====================================================================
+CORRECTIF : ajout de photos produit depuis l'administration
+=====================================================================
+- Sélecteur de photos : « accept » simplifié en image/* partout (liste de formats mélangés mal gérée par certains sélecteurs Android → « aucune image »). L'aperçu se met à jour aussi sur l'événement « input », ignore les fichiers vides et explique quoi faire si aucune image n'est reçue.
+- Nouveau produit : stock initial à 1 par défaut (avant : 0, ce qui cachait le produit de la boutique) et libellé explicite ; avertissement à l'enregistrement si le produit est créé sans photo, ou avec stock à 0 et « Suivre le stock » coché.
+- admin/sw.js : v1 (force le rechargement de l'administration).
+- Rappel : la boutique n'affiche que les produits actifs, et dont le stock est supérieur à 0 (ou stock non suivi).
+
+
+=====================================================================
+LOT 3 : administration harmonisée + confort d'achat
+=====================================================================
+
+5. ADMINISTRATION (admin/)
+- Polices : Poppins Bold (titres, montants) et DM Sans (texte), les mêmes que l'application client, intégrées et utilisables hors ligne. Anciennes polices Inter et Lora supprimées (admin/assets/fonts : 35 Ko au lieu de 143 Ko).
+- Supabase en local : admin/assets/vendor/supabase.js. Plus aucune requête vers un serveur externe au démarrage de l'administration (seules les bibliothèques PDF et QR sont encore chargées à la demande, au premier document généré).
+- Textes supprimés : surtitres « AFRIC INNOVATION · ADMINISTRATION / V10 / PILOTAGE », phrases d'introduction sous chaque titre (modules, médiathèque, publications, ventes), « Bonjour » et « Chargement… » du tableau de bord, notes de bas de page de la médiathèque et des publications, aides trop longues des formulaires de photos. Titres raccourcis : « Médiathèque », « Publications ».
+- Espacements resserrés (admin/assets/css/v1.css).
+- admin/sw.js : liste de fichiers régénérée (v1).
+
+6. CONFORT D'ACHAT (client)
+- Bouton WhatsApp fixe (vert, en bas à droite, au-dessus de la barre d'onglets) : ouvre WhatsApp au numéro de l'entreprise avec un message déjà écrit. Le message s'adapte : devis (Services, Devis), « je souhaite commander : <nom de l'article> » (fiche article), commande ou devis (ailleurs). Masqué sur le panier, la connexion, l'inscription et le studio pour ne pas gêner la saisie.
+- Compteur d'articles sur l'icône du panier : dans l'en-tête de toutes les pages et sur l'icône de la boutique ; se met à jour à chaque ajout.
+- Message « Ajouté au panier » bien visible, avec lien « Voir le panier », quand on ajoute un article ou un service ; l'icône du panier fait un petit rebond.
+- Fichiers : client/js/components/chrome.js, cart-store.js, router.js, ui.js, pages/shop.js, pages/product.js, client/assets/css/v1.css (+ bundle.css), tools/bundle-css.py.
+
+NOM DE LA VERSION : V1
+- L'application affiche « v1 » (Réglages). Caches des service workers : afric-v1 (client) et afric-admin-v1 (administration) ; les anciens caches sont supprimés automatiquement. package.json : 1.0.0.
+- Les anciennes notes de version (V10.6 à V22, étapes 9) sont rangées dans le dossier historique/.
+
+VÉRIFICATIONS DU LOT 3
+- tests/test.py : 20 pages + studio OK.
+- Client avec la vraie bibliothèque : ajout d'un service → compteur à 1 sur l'en-tête et sur la boutique, message affiché ; lien WhatsApp correct sur Services et sur une fiche article ; bouton masqué sur le panier ; aucune erreur.
+- Administration : polices Poppins et DM Sans chargées, aucune requête externe, formulaire « Nouveau produit » et aperçu de photo OK.
+
+
+AJOUTS DE LA VERSION 1 (finalisée)
+- Aperçu en fiche (feuille mobile) pour services, réalisations, boutique et promotions.
+- Services : « Commander » seulement si l'admin a renseigné un prix, sinon « Demander un devis » (aucun prix par défaut).
+- Publications de promotion : bandeau PROMOTION en haut de l'accueil (database/v25_promotions.sql à exécuter une fois).
+- Boutique : filtres sur une seule ligne. Réalisations : cartes redessinées.
+- Caches : client « afric-v1 », administration « afric-admin-v1 ».
+
+
+=====================================================================
+CORRECTIF 11 : refonte de la section Produits et de la liaison boutique
+=====================================================================
+Voir LISEZ-MOI-PRODUITS.txt. Nouveaux : admin/js/pages/products.js, admin/assets/css/produits.css, database/PRODUITS-REFONTE.sql,
+tests/admin-produits.py, tests/admin-supabase-stub.js. Modifiés : admin/js/images.js, admin/js/offline.js, admin/js/router.js, admin/index.html,
+admin/sw.js (afric-admin-v3-produits), client/js/offline.js, client/js/pages/product.js, client/sw.js (afric-v2), client/assets/app.js (reconstruit).

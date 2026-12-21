@@ -1,0 +1,74 @@
+/* V21 — boutons retour et fermeture : même style « verre + reflet doré » que l'administration. */
+:root{--ease:cubic-bezier(.22,1,.36,1)}
+#top .bar .ib.back,.ib.back{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:var(--ink);cursor:pointer;border:1px solid color-mix(in srgb,var(--gold) 55%,transparent);background:linear-gradient(155deg,color-mix(in srgb,var(--card) 92%,#fff),color-mix(in srgb,var(--card) 68%,var(--gold)));box-shadow:inset 0 1px 1px rgba(255,255,255,.75),inset 0 -3px 6px rgba(197,164,109,.2),0 8px 18px rgba(16,29,53,.16);transition:width .3s var(--ease),scale .2s var(--ease)}
+.ib.back svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;translate:0 0;transition:translate .25s var(--ease)}
+.ib.back:active{width:56px;scale:.95}.ib.back:active svg{translate:-4px 0}
+.ib.back:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+:root[data-theme="dark"] #top .bar .ib.back,:root[data-theme="dark"] .ib.back{box-shadow:inset 0 1px 1px rgba(255,255,255,.18),0 8px 18px rgba(0,0,0,.45)}
+.ib.back[hidden]{display:none}
+
+/* Fermer : menu latéral et aperçus, même verre doré */
+.dr .x,.pv-x{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;border:1px solid color-mix(in srgb,var(--gold) 55%,transparent);box-shadow:inset 0 1px 1px rgba(255,255,255,.2),0 6px 14px rgba(0,0,0,.3);transition:scale .2s var(--ease)}
+.dr .x{background:linear-gradient(155deg,rgba(255,255,255,.14),rgba(197,164,109,.28));color:#fff}
+.pv-x{background:linear-gradient(155deg,rgba(255,255,255,.2),rgba(197,164,109,.35));color:#fff;font-size:16px}
+.dr .x:active,.pv-x:active{scale:.9}
+@media(prefers-reduced-motion:reduce){.ib.back,.dr .x,.pv-x,.ib.back svg{transition:none!important}}
+
+/* Feuille avec barre (poignée + retour + titre) : détail d'un article, service, réalisation ou commande */
+.od-bar{position:relative;flex:none;display:flex;align-items:center;gap:12px;padding:22px 16px 12px;background:color-mix(in srgb,var(--card) 88%,transparent);border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent);touch-action:none;z-index:3}
+.od-bar .grab{position:absolute;top:8px;left:50%;width:38px;height:5px;margin:0;translate:-50% 0;border-radius:9px;background:color-mix(in srgb,var(--ink) 20%,transparent)}
+.od-ttl{flex:1;min-width:0}
+.od-ttl small{display:block;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+.od-ttl h2{margin:1px 0 0!important;font-size:17px!important;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.od-back{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;padding:0;color:var(--ink);cursor:pointer;border:1px solid color-mix(in srgb,var(--gold) 55%,transparent);background:linear-gradient(155deg,color-mix(in srgb,var(--card) 92%,#fff),color-mix(in srgb,var(--card) 68%,var(--gold)));box-shadow:inset 0 1px 1px rgba(255,255,255,.75),inset 0 -3px 6px rgba(197,164,109,.2),0 8px 18px rgba(16,29,53,.16);transition:width .3s var(--ease),scale .2s var(--ease)}
+.od-back svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;transition:translate .25s var(--ease)}
+.od-back:active{width:56px;scale:.95}.od-back:active svg{translate:-4px 0}
+.od-back:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+:root[data-theme="dark"] .od-back{box-shadow:inset 0 1px 1px rgba(255,255,255,.18),0 8px 18px rgba(0,0,0,.45)}
+
+/* Aperçu article / service / réalisation : le bouton retour remplace l'ancien ✕ */
+dialog.pv .od-bar{border-radius:28px 28px 0 0}
+dialog.pv .pv-x{display:none}
+
+/* Détail d'une commande */
+dialog.od-sheet{box-sizing:border-box;width:min(560px,100%);max-width:100%;max-height:94dvh;margin:auto 0 0;padding:0;display:none;flex-direction:column;overflow:hidden;border:0;border-radius:32px 32px 0 0;background:var(--bg);color:var(--ink);box-shadow:0 -20px 60px rgba(8,15,29,.35);transition:transform .3s var(--ease)}
+dialog.od-sheet[open]{display:flex;animation:od-up .42s var(--ease)}
+@keyframes od-up{from{transform:translateY(100%)}}
+@media(min-width:601px){dialog.od-sheet{margin:auto;border-radius:32px;max-height:90dvh}}
+dialog.od-sheet::backdrop{background:rgba(10,19,37,.55);}
+.od-sheet .od-body{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:8px 18px calc(env(safe-area-inset-bottom,0px) + 24px);border:0;margin:0}
+@media(prefers-reduced-motion:reduce){dialog.od-sheet[open]{animation:none}.od-back{transition:none!important}}
+
+/* ===== Typographie : Poppins (titres, montants) + DM Sans (texte) ===== */
+:root,:root[data-theme="dark"]{--head:"Poppins","DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--font:"DM Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{font-family:var(--font);font-size:14.5px;line-height:1.5;font-feature-settings:"kern","liga";-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4,.sec,.od-ttl h2{font-family:var(--head);font-weight:700;letter-spacing:-.02em;line-height:1.2}
+#view h1.t,#view h1{font-size:clamp(21px,5.6vw,26px);font-weight:800;letter-spacing:-.03em;margin:0 0 14px}
+.lg,.bar .lg,.dh b{font-size:clamp(12.5px,3.5vw,14.5px);letter-spacing:.02em}
+strong,b{font-weight:700}
+.store-buyline strong,.ot-total,.product-detail-price,.pv-body>strong,.service-tile-copy small{font-family:var(--head);font-variant-numeric:tabular-nums lining-nums}
+button,.pill,#nav a{font-family:var(--font);font-weight:700}
+
+/* ===== Espaces resserrés ===== */
+#view{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 92px)}
+.sub{margin:0 0 12px;font-size:13px;line-height:1.45}
+.card{padding:14px;margin-bottom:8px}
+.home-hero{min-height:clamp(290px,84vw,400px);margin:0 0 20px}
+.home-section{margin-bottom:22px}
+.home-section-heading{margin-bottom:10px}
+.home-contact-strip{margin-top:0}
+.section-meta{margin:6px 0 10px}
+.store-head{margin-bottom:10px}
+.empty{padding:28px 16px}
+.fm label{margin-bottom:10px}
+.px-card,.sx-t{margin-bottom:10px}
+details.px-faq p{margin:6px 0 0}
+
+/* ===== Fluidité : animations courtes, pas de flous ===== */
+#view>*{animation:rise .18s ease backwards!important;animation-delay:0s!important}
+#view :is(.store-card,.service-tile,.home-service-card,.work-card,.home-work-card,.kc,.it,.card,.order-card,.sx-note){animation:none!important}
+#view{animation:none}
+img{content-visibility:auto}
+.store-card,.service-tile,.work-card,.home-work-card{content-visibility:auto;contain-intrinsic-size:auto 260px}
+dialog.od-sheet::backdrop,dialog.pv::backdrop{background:rgba(10,19,37,.6)}
+.od-bar{background:var(--card)}

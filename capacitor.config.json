@@ -1,0 +1,14 @@
+{
+  "appId": "com.africinnovation.app",
+  "appName": "AFRIC INNOVATION",
+  "webDir": "client",
+  "plugins": {
+    "PushNotifications": {
+      "presentationOptions": [
+        "badge",
+        "sound",
+        "alert"
+      ]
+    }
+  }
+}

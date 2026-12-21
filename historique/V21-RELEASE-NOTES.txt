@@ -1,0 +1,10 @@
+V21
+- Admin : carte « Total de la commande » corrigée (libellés et « encaissé » illisibles sur fond sombre : couleurs forcées, barre de progression plus visible, halo moins grisâtre).
+- Admin : toutes les typographies réduites d'environ 10 % (jetons --t-* / --fs-* et tailles fixes ; minimum 10 px).
+- App client : boutons retour (en-tête) et boutons de fermeture (menu, aperçus) au style de l'admin (verre, reflet doré, étirement au toucher).
+- Nouveau fichier : client/assets/css/v21.css ; modifiés : admin/assets/css/*.css, admin/sw.js, client/index.html, client/sw.js.
+- App client : le détail d'un article (boutique), d'un service, d'une réalisation et d'une commande (Suivi) s'ouvre dans une feuille avec poignée, bouton retour en verre doré (comme la fiche commande admin), titre, et fermeture en glissant vers le bas. Nouveau fichier : client/js/sheet.js ; modifiés : client/js/preview.js, client/js/pages/orders.js, client/assets/css/v21.css.
+- App client, textes : sous-titres d'en-tête supprimés (sauf règle du mot de passe), bandeaux doublons des pages Services et Réalisations supprimés, surtitres décoratifs (À DÉCOUVRIR, NOTRE SAVOIR-FAIRE, VOTRE PROJET, SÉLECTION AFRIC INNOVATION), slogan de l'écran de démarrage.
+- App client, polices : Montserrat (titres, montants) + DM Sans (texte), versions allégées incluses dans l'app (53 Ko au lieu de 156 Ko, hors ligne).
+- App client, espaces : marges et remplissages resserrés (cartes, sections, titres, bandeau d'accueil).
+- App client, vitesse : un seul fichier CSS (assets/css/bundle.css, généré par tools/bundle-css.py : à relancer après toute modification des CSS), flous supprimés, animations raccourcies, images en chargement différé, démarrage sans attente réseau de plus de 1,2 s, écran de démarrage 0,7 s (0 s ensuite), cache d'abord dans sw.js.

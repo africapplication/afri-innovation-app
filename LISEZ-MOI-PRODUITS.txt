@@ -1,0 +1,49 @@
+AFRIC INNOVATION — REFONTE DE LA SECTION PRODUITS ET DE LA LIAISON BOUTIQUE (correctif 11)
+
+═══ À FAIRE, DANS CET ORDRE ═══
+
+1. SUPABASE (une seule fois)
+   Supabase > SQL Editor > New query > collez TOUT le contenu de  database/PRODUITS-REFONTE.sql  > Run.
+   À la fin, un tableau s'affiche : toutes les lignes doivent indiquer  ok = true.
+   (Le fichier ne supprime rien et peut être relancé sans danger.)
+
+2. DÉPLOIEMENT
+   Remplacez les fichiers de l'application (admin/ ET client/) par ceux de cette archive.
+   Fermez complètement l'application sur le téléphone puis rouvrez-la (les caches passent à « afric-admin-v3-produits » et « afric-v2 »).
+
+3. TEST EN 1 MINUTE
+   Administration > Produits > bouton « Diagnostic ».
+   Chaque ligne est verte (OK), orange (à surveiller) ou rouge (problème + explication en français).
+   Si une ligne reste rouge, envoyez-moi simplement son texte.
+
+═══ CE QUI A CHANGÉ ═══
+
+PAGE PRODUITS (admin/js/pages/products.js) — entièrement refaite
+- Liste : photo, prix, statut clair (En ligne / Brouillon / Publié mais en rupture), boutons Modifier · Publier/Dépublier · Variantes, recherche et filtres.
+- Éditeur en PLEIN ÉCRAN (plus de fenêtre « dialog », qui bloquait le sélecteur de photos sur plusieurs téléphones).
+- Photos : « Choisir des photos » ou « Prendre une photo ». Chaque photo est envoyée tout de suite, avec son état (envoi, réussi, refusé + raison + bouton Réessayer).
+  Photo principale en un toucher, retrait, et option « Ajouter une photo avec un lien https » en secours.
+- Publication : Brouillon / Publié, liste de contrôle en direct et aperçu de la carte telle qu'elle apparaît dans la boutique.
+- Après chaque enregistrement ou publication, l'application lit le produit comme un visiteur de la boutique et vous dit s'il est réellement visible, sinon pourquoi.
+
+ENREGISTREMENT SÛR (database/PRODUITS-REFONTE.sql)
+- Fonction admin_save_product : produit + photos + stock de départ en UNE opération (tout réussit ou rien n'est enregistré).
+  Avant, la création se faisait en plusieurs étapes et supprimait le produit si l'une échouait (par exemple sans droit « stock »).
+- Règle unique de visibilité (product_is_visible) : publié ET (stock non suivi, ou stock ≥ 1, ou variante en stock) — la même que la boutique.
+- Si le SQL n'est pas encore exécuté, la page fonctionne quand même avec l'ancienne méthode (et le Diagnostic le signale).
+
+CAUSES PROBABLES CORRIGÉES
+- Un envoi de photo qui échouait en ligne était mis en « file d'attente » et affiché comme réussi (admin/js/offline.js). L'erreur s'affiche maintenant.
+- La file d'attente ajoutait un champ « id » à des tables qui n'en ont pas (product_costs, admins…), ce qui faisait échouer ces enregistrements.
+- Navigateurs qui produisent du PNG au lieu du WebP, ou qui ne lisent pas certaines photos : repli automatique en JPEG / lecture par <img> (admin/js/images.js).
+- Boutique client : le catalogue s'affichait d'abord depuis une copie ancienne, donc un produit publié n'apparaissait qu'au 2e chargement. Produits et variantes sont maintenant lus en priorité sur le réseau (client/js/offline.js, app.js reconstruit).
+- Fiche produit : « Vous aimerez aussi » utilise maintenant la première photo de la galerie.
+
+═══ VÉRIFICATIONS FAITES ═══
+- tests/admin-produits.py : 14 contrôles dans un vrai navigateur avec un Supabase SIMULÉ (nouveau produit, photo compressée et envoyée,
+  sauvegarde unique, publier/dépublier, refus d'envoi expliqué, Réessayer, diagnostic). Tous passent.
+- tests/test.py (application client) : toutes les pages OK.
+- Non testé : le SQL n'a pas pu être exécuté sur un vrai PostgreSQL ici, et je n'ai pas accès à votre projet Supabase. C'est pour cela que le fichier SQL
+  se termine par un tableau de contrôle et que l'application a un bouton Diagnostic.
+
+SI LE PROBLÈME RESTE : Produits > Diagnostic, puis envoyez-moi les lignes rouges ou orange.

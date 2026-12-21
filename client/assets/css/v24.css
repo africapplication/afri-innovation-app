@@ -1,0 +1,106 @@
+/* V24 — polices et lisibilité (chargée en dernier) */
+:root,:root[data-theme="dark"]{--head:"Poppins","DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+#nav a,#tabs a,#tabs button{font-size:11px}
+.store-card-2027 .store-info h3{font-size:13.5px;line-height:1.3}
+.store-price-row strong{font-size:14px}
+.addr-card{display:flex;flex-direction:column;gap:6px}
+.addr-card small{display:block;color:var(--mut)}
+.addr-tag{align-self:flex-start;font-size:12px;font-weight:700;color:var(--gold-ink);border:1px solid var(--gold);border-radius:99px;padding:2px 10px}
+.addr-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+label.addr-chk{display:flex;align-items:center;gap:10px;font-weight:600}
+label.addr-chk input{width:20px;height:20px;flex:none}
+#addr-new{margin-top:14px}
+/* Accueil : engagements */
+.home-trust{list-style:none;display:flex;gap:8px;overflow-x:auto;margin:0 0 14px;padding:0;scrollbar-width:none}
+.home-trust::-webkit-scrollbar{display:none}
+.home-trust li{flex:none;font-size:12px;font-weight:700;color:var(--gold-ink);border:1px solid var(--gold);border-radius:99px;padding:6px 12px;white-space:nowrap}
+/* Fiche produit : prix + partage, barre d'achat fixe */
+.product-price-line{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.product-price-line .pill{min-height:36px;padding:0 14px;font-size:12px}
+.pbar{position:fixed;left:12px;right:12px;bottom:calc(78px + env(safe-area-inset-bottom,0px));z-index:15;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--sh-up)}
+.pbar[hidden]{display:none}
+.pbar small{display:block;color:var(--mut)}
+.pbar strong{font-family:var(--head);font-size:16px}
+.store-add.is-max{opacity:.45}
+#home-shop[hidden],.home-trust[hidden]{display:none}
+/* Réalisations : mosaïque d'images, titre sur la photo, aucun texte superflu */
+#view .work-grid-pro{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:4px}
+#view .work-grid-pro .work-card-pro{display:block;position:relative;padding:0;border-radius:18px;overflow:hidden;border:0;box-shadow:0 6px 18px rgba(16,29,53,.14);content-visibility:visible}
+#view .work-grid-pro .work-card-pro.work-wide{grid-column:1/-1}
+#view .work-grid-pro .work-open{position:relative;display:block}
+#view .work-grid-pro .work-image{aspect-ratio:4/5;height:auto}
+#view .work-grid-pro .work-wide .work-image{aspect-ratio:16/10}
+#view .work-grid-pro .work-image>img{transition:transform .4s ease}
+#view .work-grid-pro .work-card-pro:active .work-image>img{transform:scale(1.03)}
+#view .work-grid-pro .work-info{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;gap:2px;padding:34px 12px 12px;background:linear-gradient(to top,rgba(10,19,37,.88),rgba(10,19,37,0))}
+#view .work-grid-pro .work-info .eyebrow{display:block;margin:0;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#ecd197}
+#view .work-grid-pro .work-info>b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;line-height:1.25;font-weight:700;color:#fff}
+#view .work-grid-pro .work-wide .work-info>b{font-size:17px}
+#view .work-grid-pro .work-featured{top:10px;left:10px}
+#view .work-grid-pro .work-photo-count{top:10px;right:10px;bottom:auto;font-size:11px;padding:4px 9px}
+#view .gallery-categories{margin:0 0 10px}
+@media(min-width:760px){#view .work-grid-pro{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}}
+@media(max-width:759px){#view .work-grid-pro .work-card-pro:last-child:nth-child(odd){grid-column:1/-1}#view .work-grid-pro .work-card-pro:last-child:nth-child(odd) .work-image{aspect-ratio:16/10}#view .work-grid-pro .work-card-pro:last-child:nth-child(odd) .work-info>b{font-size:17px}}
+/* Services : cartes épurées (photo, nom, prix s'il existe, bouton devis) */
+#view .service-pro-card .service-desc,#view .service-pro-card .service-price.is-quote{display:none}
+#view .service-pro-card .service-tile-image{position:relative;aspect-ratio:4/3}
+#view .service-pro-card .service-tile-image>span{display:none}
+#view .service-pro-card .service-tile-image.no-photo{display:grid;place-items:center;background:linear-gradient(145deg,var(--night),#35435c)}
+#view .service-pro-card .service-tile-image.no-photo>span{display:grid;place-items:center;position:static;width:auto;height:auto;background:none;color:var(--gold)}
+#view .service-pro-card .service-tile-image.no-photo>span svg{width:44px;height:44px}
+#view .service-pro-card .service-tile-copy{gap:6px;padding:11px 12px 12px}
+#view .service-pro-card .service-tile-copy h3{margin:0}
+#view .service-pro-card .service-price{margin:0}
+#view .service-pro-card .service-price strong{font-size:14px}
+#view .service-pro-card .service-price small{display:none}
+#view .service-pro-card .service-actions{margin-top:auto;padding-top:8px;border-top:0}
+
+/* V26 — aperçu : MÊME dimension pour boutique, services, réalisations et promotions */
+dialog.pv .pv-media{flex:0 0 56%;min-height:0}
+dialog.pv .pv-gallery{height:100%;background:#0b1424}
+/* Boutique, services, promotions : cadre unique, la photo le remplit entièrement */
+dialog.pv .pv-gallery img{height:100%;object-fit:cover}
+/* Réalisations : la photo garde son format, entière */
+dialog.pv.pv-work .pv-gallery img{object-fit:contain}
+dialog.pv .pv-body{flex:1 1 0;min-height:0;overflow-y:auto}
+
+/* V27 — boutique, services, promotions : cadre A4 (portrait 210x297 / paysage 297x210), fond flou, photo entière */
+dialog.pv:not(.pv-work) .pv-media{flex:0 0 auto;height:56%;width:auto;aspect-ratio:210/297;align-self:center;min-height:0}
+dialog.pv:not(.pv-work) .pv-media[data-orient="landscape"]{height:auto;align-self:stretch;aspect-ratio:297/210}
+dialog.pv:not(.pv-work) .pv-gallery{position:absolute;inset:0;height:auto;background:#0b1424}
+.pv-slide{flex:0 0 100%;position:relative;overflow:hidden;scroll-snap-align:center;background:#0b1424}
+.pv-slide::before{content:"";position:absolute;inset:-24px;background:var(--bgimg) center/cover;filter:blur(18px) brightness(.8)}
+dialog.pv:not(.pv-work) .pv-slide img{position:relative;display:block;width:100%;height:100%;object-fit:contain}
+
+/* V28 — réalisations : la photo garde son propre format, sans fond ajouté */
+dialog.pv.pv-work .pv-media{flex:0 0 auto;height:auto;min-height:0;aspect-ratio:auto}
+dialog.pv.pv-work .pv-gallery{height:auto;background:none}
+dialog.pv.pv-work .pv-gallery img{height:auto;max-height:58vh;max-height:58dvh;object-fit:contain;background:none}
+
+/* Réalisations (liste) : chaque vignette suit le format de sa photo */
+#view .work-grid-pro{grid-auto-flow:dense}
+#view .work-grid-pro .work-card-pro[data-orient][data-orient] .work-image{aspect-ratio:var(--ar,4/5)}
+#view .work-grid-pro .work-card-pro[data-orient="landscape"]{grid-column:1/-1}
+
+/* V29 — vignettes boutique / services / accueil : cadre A4 portrait (210x297) ou paysage (297x210) */
+#view .store-card-2027[data-a4="portrait"] .store-photo,
+#view .service-tile[data-a4="portrait"] .service-tile-image{aspect-ratio:210/297!important}
+#view .store-card-2027[data-a4="landscape"] .store-photo,
+#view .service-tile[data-a4="landscape"] .service-tile-image{aspect-ratio:297/210!important}
+#view .home-service-card[data-a4="portrait"]>img{aspect-ratio:210/297!important;height:auto!important}
+#view .home-service-card[data-a4="landscape"]>img{aspect-ratio:297/210!important;height:auto!important}
+#view .store-grid:not(.store-featured-grid)>.store-card-2027[data-a4="landscape"],
+#view .service-grid>.service-tile[data-a4="landscape"],
+#view .home-services-grid>.home-service-card[data-a4="landscape"]{grid-column:1/-1}
+#view .store-grid:not(.store-featured-grid),#view .service-grid,#view .home-services-grid{grid-auto-flow:dense}
+
+/* V30 — promotions : cadre A4 paysage ; les images défilent, le texte reste fixe */
+.promo-banner{height:auto;aspect-ratio:297/210}
+.promo-slide{background:#0b1424}
+.promo-bg{position:absolute;inset:-24px;background:var(--bgimg) center/cover;filter:blur(18px) brightness(.8)}
+.promo-slide>img{position:relative;object-fit:contain}
+.promo-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.promo-fixed{position:absolute;inset:0;z-index:2;pointer-events:none}
+.promo-fixed .promo-copy{transition:opacity .15s ease}
+.promo-fixed .promo-copy.swap{opacity:0}
+.promo-n[hidden]{display:none}

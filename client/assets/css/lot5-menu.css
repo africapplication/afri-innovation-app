@@ -1,0 +1,58 @@
+/* =====================================================================
+   LOT 5 — Menu latéral : icônes « duo » (trait + touche dorée), rangées en pastilles,
+   « Mon espace », interrupteur du mode nuit, compte + déconnexion en bas.
+   Chargée après lot4-menu-profil.css (client) ; même fichier de base pour l'administration.
+   ===================================================================== */
+
+/* ---------- Icônes duo ---------- */
+svg.mi{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+svg.mi .mf{fill:color-mix(in srgb,var(--gold) 82%,#fff);fill-opacity:.62;stroke:none;transition:fill-opacity .25s}
+svg.mi .md{stroke-width:2.8}
+
+/* Dans le menu : chaque icône vit dans une pastille de verre */
+aside.dr svg.mi{box-sizing:border-box;width:38px;height:38px;padding:8px;border-radius:12px;color:#fff;filter:none;
+  background:linear-gradient(145deg,rgba(255,255,255,.18),rgba(255,255,255,.06));border:1px solid rgba(255,255,255,.16);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14);transition:transform .2s var(--ease,ease),background .2s,border-color .2s}
+aside.dr .dr-i,aside.dr .dr-i svg.mi{filter:none}
+.dr-i{min-height:52px;gap:13px;padding:2px 10px 2px 8px;font-size:15px}
+.dr-i span{white-space:normal;line-height:1.2;overflow:visible;text-overflow:clip}   /* « Préférences de notifications » passe sur deux lignes au lieu d'être coupé */
+.dr-i:hover svg.mi,.dr-i:active svg.mi{transform:scale(1.07) rotate(-3deg)}
+.dr-i:hover .mf{fill-opacity:.85}
+.dr-i.on svg.mi,.dr-theme[data-on="true"] svg.mi{background:linear-gradient(145deg,color-mix(in srgb,var(--gold) 55%,transparent),color-mix(in srgb,var(--gold) 20%,transparent));border-color:color-mix(in srgb,var(--gold) 70%,transparent)}
+.dr-i.on .mf{fill-opacity:1}
+.dr-i.on::before{top:13px;bottom:13px;left:-2px}
+
+/* Action principale : l'icône reprend la couleur du bouton */
+.dr-new{gap:12px;padding:0 14px 0 10px}
+aside.dr .dr-new svg.mi{width:30px;height:30px;padding:3px;background:none;border:0;box-shadow:none;color:#101D35}
+aside.dr .dr-new .mf{fill:#101D35;fill-opacity:.2}
+
+/* En-têtes de sections : petits capitales dorées */
+.dr-h{padding:14px 12px 6px;color:color-mix(in srgb,var(--gold) 88%,#fff);font:700 11px var(--font);letter-spacing:.12em;text-transform:uppercase}
+.dr-h:hover{color:#fff}
+
+/* Mode nuit : interrupteur */
+.dr-theme{width:100%;margin-top:8px;border:0;border-top:1px solid rgba(255,255,255,.16);border-radius:0 0 12px 12px;background:none;color:inherit;font:500 15px var(--font);text-align:left;cursor:pointer;padding-top:6px;box-sizing:content-box}
+.dr-theme .dr-ti{display:grid;flex:none}
+.dr-theme .dr-tl{flex:1;min-width:0;font-weight:500}
+.dr-sw{position:relative;flex:none;width:44px;height:26px;border-radius:26px;background:rgba(255,255,255,.22);transition:background .25s}
+.dr-sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.35);transition:transform .25s var(--ease,ease)}
+.dr-theme[data-on="true"] .dr-sw{background:var(--gold)}
+.dr-theme[data-on="true"] .dr-sw::after{transform:translateX(18px)}
+
+/* Pied : compte (ouvre le profil) + déconnexion en deux appuis */
+.dr-user{display:flex;align-items:center;gap:6px}
+.dr-user .dr-acc{flex:1;min-width:0;text-decoration:none}
+.dr-out{display:flex;align-items:center;justify-content:center;gap:6px;flex:none;height:46px;min-width:46px;padding:0 6px;border-radius:14px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.1);color:#fff;cursor:pointer;transition:background .2s,border-color .2s}
+aside.dr .dr-out svg.mi{width:30px;height:30px;padding:4px;background:none;border:0;box-shadow:none}
+.dr-out em{display:none;padding-right:8px;font:650 13px var(--font);font-style:normal;text-shadow:none}
+.dr-out[data-sure]{background:#be123c;border-color:transparent}
+.dr-out[data-sure] em{display:inline}
+.dr-out[data-sure] .mf{fill:#fff;fill-opacity:.25}
+.dr-out:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.dr-guest{grid-template-columns:1fr 1fr;gap:8px}
+.dr-guest .dr-btn,.dr-guest .dr-btn.p{grid-column:auto;height:46px;font-size:13.5px;padding:0 4px;text-align:center;white-space:nowrap}
+.dr-foot{min-height:0}
+
+@media (prefers-reduced-motion:reduce){aside.dr svg.mi,.dr-sw,.dr-sw::after{transition-duration:.01ms!important}.dr-i:hover svg.mi{transform:none}}
+:root[data-motion="off"] aside.dr svg.mi,:root[data-motion="off"] .dr-sw,:root[data-motion="off"] .dr-sw::after{transition-duration:.01ms!important}

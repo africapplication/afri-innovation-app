@@ -1,0 +1,116 @@
+-- AFRIC INNOVATION V10.8 — variantes reliées aux commandes, promotions et stock atomique
+-- Exécuter après V10.7. Cette migration remplace create_order sans changer la signature publique.
+begin;
+create or replace function public.create_order(
+  p_items jsonb, p_delivery_mode text default 'pickup', p_address_id uuid default null,
+  p_notes text default null, p_promo_code text default null, p_idempotency_key text default null
+) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_uid uuid := auth.uid();
+  v_order uuid; v_item jsonb; v_type text; v_id uuid; v_qty numeric; v_name text; v_price bigint; v_active boolean;
+  v_track boolean; v_stock numeric; v_cp uuid; v_variant_id uuid; v_variant_stock numeric; v_variant_active boolean;
+  v_fee bigint := 0; v_addr jsonb; v_subtotal bigint; v_discount bigint := 0; v_promo public.promotions%rowtype;
+begin
+  if v_uid is null then raise exception 'Connectez-vous pour passer commande.' using errcode = '28000'; end if;
+  if not exists (select 1 from public.profiles where id = v_uid) then raise exception 'Profil introuvable.'; end if;
+  if p_items is null or jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) = 0 then raise exception 'Votre panier est vide.'; end if;
+  if jsonb_array_length(p_items) > 50 then raise exception 'Le panier contient trop de lignes (maximum 50).'; end if;
+  if p_delivery_mode not in ('pickup','delivery') then raise exception 'Mode de livraison invalide.'; end if;
+
+  if p_idempotency_key is not null then   -- évite les doubles commandes
+    select id into v_order from public.orders where client_id = v_uid and idempotency_key = p_idempotency_key;
+    if found then return v_order; end if;
+  end if;
+  if (select count(*) from public.orders where client_id = v_uid and status = 'pending') >= 20 then
+    raise exception 'Vous avez déjà beaucoup de commandes en attente. Contactez-nous.';
+  end if;
+
+  if p_delivery_mode = 'delivery' then
+    if p_address_id is null then raise exception 'Choisissez une adresse de livraison.'; end if;
+    select to_jsonb(a) - 'user_id' - 'created_at' - 'updated_at' into v_addr from public.addresses a where a.id = p_address_id and a.user_id = v_uid;
+    if v_addr is null then raise exception 'Adresse de livraison introuvable.'; end if;
+    select coalesce((value->>'amount')::bigint, 0) into v_fee from public.settings where key = 'delivery_fee';
+    v_fee := coalesce(v_fee, 0);
+  end if;
+
+  begin
+    insert into public.orders (client_id, delivery_mode, delivery_address, delivery_fee, notes, idempotency_key, created_by)
+    values (v_uid, p_delivery_mode, v_addr, v_fee, left(p_notes, 1000), p_idempotency_key, v_uid)
+    returning id into v_order;
+  exception when unique_violation then   -- double clic simultané
+    select id into v_order from public.orders where client_id = v_uid and idempotency_key = p_idempotency_key;
+    if found then return v_order; end if;
+    raise;
+  end;
+
+  for v_item in select * from jsonb_array_elements(p_items) loop
+    v_type := v_item->>'type';
+    v_variant_id := null;
+    if nullif(v_item->>'variant_id','') is not null then begin v_variant_id := (v_item->>'variant_id')::uuid; exception when others then raise exception 'Variante invalide.'; end; end if;
+    begin v_id := (v_item->>'id')::uuid; exception when others then raise exception 'Article invalide dans le panier.'; end;
+    begin v_qty := (v_item->>'quantity')::numeric; exception when others then raise exception 'Quantité invalide.'; end;
+    if v_qty is null or v_qty <= 0 or v_qty > 100000 then raise exception 'Quantité invalide.'; end if;
+    v_cp := null;
+    if v_item->>'creative_project_id' is not null then
+      begin v_cp := (v_item->>'creative_project_id')::uuid; exception when others then raise exception 'Projet créatif invalide.'; end;
+      if not exists (select 1 from public.creative_projects where id = v_cp and client_id = v_uid) then raise exception 'Projet créatif introuvable.'; end if;
+    end if;
+
+    if v_type = 'product' then
+      select name, coalesce(case when promo_price is not null and promo_price < sale_price then promo_price end, sale_price), active, track_stock, stock_qty
+        into v_name, v_price, v_active, v_track, v_stock from public.products where id = v_id;
+      if not found or not v_active then raise exception 'Un produit du panier n’est plus disponible.'; end if;
+      if v_variant_id is not null then
+        select active, stock_qty, sale_price into v_variant_active, v_variant_stock, v_price
+          from public.product_variants where id=v_variant_id and product_id=v_id for update;
+        if not found or not v_variant_active then raise exception 'Cette variante n’est plus disponible.'; end if;
+        if v_variant_stock < v_qty then raise exception 'Stock insuffisant pour la variante de « % » (disponible : %).', v_name, v_variant_stock; end if;
+        v_price := coalesce(v_price, (select coalesce(case when promo_price is not null and promo_price < sale_price then promo_price end, sale_price) from public.products where id=v_id));
+        insert into public.order_items (order_id, product_id, variant_id, creative_project_id, label, unit_price, quantity, note)
+        values (v_order, v_id, v_variant_id, v_cp, v_name || ' — ' || (select label from public.product_variants where id=v_variant_id), v_price, v_qty, left(v_item->>'note', 500));
+        insert into public.product_variant_movements(variant_id,delta,reason,note,created_by)
+        values(v_variant_id,-v_qty,'sale','Commande ' || v_order::text,v_uid);
+      else
+        if v_track and v_stock < v_qty then raise exception 'Stock insuffisant pour « % » (disponible : %).', v_name, v_stock; end if;
+        insert into public.order_items (order_id, product_id, creative_project_id, label, unit_price, quantity, note)
+        values (v_order, v_id, v_cp, v_name, v_price, v_qty, left(v_item->>'note', 500));
+      end if;
+    elsif v_type = 'service' then
+      select name, base_price, active into v_name, v_price, v_active from public.services where id = v_id;
+      if not found or not v_active then raise exception 'Un service du panier n’est plus disponible.'; end if;
+      if v_price is null then raise exception 'Le service « % » est sur devis : utilisez la demande de devis.', v_name; end if;
+      insert into public.order_items (order_id, service_id, creative_project_id, label, unit_price, quantity, note)
+      values (v_order, v_id, v_cp, v_name, v_price, v_qty, left(v_item->>'note', 500));
+    else
+      raise exception 'Type d’article invalide.';
+    end if;
+  end loop;
+
+  select coalesce(sum(line_total), 0) into v_subtotal from public.order_items where order_id = v_order;
+
+  if p_promo_code is not null and btrim(p_promo_code) <> '' then
+    select * into v_promo from public.promotions
+     where code = upper(btrim(p_promo_code)) and active
+       and (starts_at is null or starts_at <= now()) and (ends_at is null or ends_at >= now())
+       and (max_uses is null or used_count < max_uses)
+     for update;
+    if not found then raise exception 'Code promotionnel invalide ou expiré.'; end if;
+    if v_subtotal < v_promo.min_order_amount then raise exception 'Ce code exige un minimum de % FCFA.', v_promo.min_order_amount; end if;
+    v_discount := case v_promo.kind when 'percent' then round(v_subtotal * v_promo.value / 100.0)::bigint else v_promo.value end;
+    v_discount := least(v_discount, v_subtotal);
+    update public.promotions set used_count = used_count + 1 where id = v_promo.id;
+    update public.orders set discount = v_discount, promotion_id = v_promo.id where id = v_order;
+  end if;
+  return v_order;
+end $$;
+
+
+create or replace view public.product_variant_stock_alerts with (security_invoker=true) as
+select v.id as variant_id, v.product_id, p.name as product_name, v.label as variant_label, v.sku, v.stock_qty, v.low_stock_threshold
+from public.product_variants v join public.products p on p.id=v.product_id
+where public.is_staff() and v.active and v.stock_qty <= v.low_stock_threshold;
+grant select on public.product_variant_stock_alerts to authenticated;
+
+comment on function public.create_order(jsonb,text,uuid,text,text,text) is 'V10.8: prix promotionnel serveur, variantes et déduction atomique du stock des variantes.';
+commit;

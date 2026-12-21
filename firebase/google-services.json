@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "570055944665",
+    "project_id": "afric-innovation-d1140",
+    "storage_bucket": "afric-innovation-d1140.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:570055944665:android:c330466e9db2c380b011c8",
+        "android_client_info": {
+          "package_name": "com.africinnovation.admin"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCWqT4rRfFUZ7CerppON25rjELvrrKlApo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:570055944665:android:41f6c0d089c73625b011c8",
+        "android_client_info": {
+          "package_name": "com.africinnovation.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCWqT4rRfFUZ7CerppON25rjELvrrKlApo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

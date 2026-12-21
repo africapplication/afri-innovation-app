@@ -1,0 +1,1 @@
+Déposez ici les photos de l'album de l'accueil (photo1.jpg, photo2.jpg...), puis listez leurs chemins dans js/config.js (HERO_PHOTOS).

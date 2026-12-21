@@ -1,0 +1,8 @@
+V20 — Administration : fiche commande et liste modernisées.
+- Fiche commande en feuille mobile : poignée, glisser vers le bas pour fermer, en-tête vitré avec bouton retour nouvelle génération (verre, reflet doré, étirement au toucher).
+- Résumé en tête (total, reste à payer, barre de progression), parcours de la commande en étapes, carte client avec boutons Appeler / WhatsApp.
+- Articles, totaux, paiements, livraison et historique présentés en cartes et en frise chronologique ; barre d'actions fixée en bas.
+- Liste des commandes : pastille de statut colorée, initiales du client, barre de paiement.
+- Boutons de fermeture des autres fenêtres et du menu « Plus » harmonisés avec le nouveau retour.
+- Nouveau fichier : admin/assets/css/v20.css ; modifiés : admin/js/pages/orders.js, index.html, sw.js.
+- Aucune modification de la base de données ni des droits.

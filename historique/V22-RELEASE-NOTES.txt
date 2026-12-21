@@ -1,0 +1,39 @@
+V22 — application client plus professionnelle, plus nette et plus rapide
+
+TEXTES SUPPRIMÉS (client)
+- Accueil : surtitre « AFRIC INNOVATION · NIAMEY », phrase sous le titre, bandeau « Prêt à commencer ? », lien « Découvrir → » sur chaque carte.
+- Services : compteur « 15 prestations », mention « Sur devis » répétée sur chaque carte (le prix n'apparaît que s'il existe), textes de chargement.
+- Boutique : pastille « Disponible », ligne « Articles disponibles », titre « Filtrer et trier » raccourci, états vides sans phrases superflues.
+- Fiche article : bouton « Retour à la boutique » (le bouton retour existe déjà), titre « Description », « AFRIC INNOVATION » en surtitre, « Unité » et « Personnalisation : non indiquée », nombre de pièces en stock.
+- Réalisations : compteur « 3 projet(s) », catégorie factice « Réalisations », « Partager cette réalisation » devient « Partager ».
+- Panier : phrases techniques (« calculé par le serveur… en base », « Aucun paiement ne sera marqué comme reçu automatiquement ») remplacées par des libellés courts.
+- Suivi des commandes : « Prochaine étape », « Aucune instruction particulière », « Historique indisponible », titre « Commandes » redondant.
+- Paramètres / Profil / À propos : sous-titres sans valeur, liste de services répétée, devise, « Version 17.0 » (affiche maintenant v22.0), groupe « Raccourcis » en double.
+- Aperçu (feuille) : mot « Service » affiché deux fois, ligne « Tarif » répétée, phrase « Contactez-nous pour plus de détails ».
+- Guide de bienvenue : phrases d'introduction supprimées.
+
+POLICES
+- Titres, prix et boutons : Poppins Bold (forte présence, chiffres lisibles). Texte : DM Sans. Les deux sont intégrées à l'application (hors ligne), 35 Ko au total au lieu de 53 Ko.
+- Le dessin du studio créatif utilise Poppins (l'ancienne police Sora n'était plus chargée).
+
+ESPACES
+- En-tête, barre d'onglets, sections, cartes, formulaires et états vides resserrés.
+- Le bouton retour n'apparaît plus sur les 5 onglets principaux (Accueil, Boutique, Services, Réalisations, Suivi).
+- Correction : un élément « hidden » ne s'affichait plus à cause d'une règle de mise en page (le formulaire de commande apparaissait sous un panier vide).
+
+VITESSE
+- L'accueil s'affiche sans attendre le réseau (avant : jusqu'à 1,2 s d'attente + 0,7 s d'écran de démarrage). Avec une bibliothèque externe lente (1,5 s simulée) : accueil visible en 0,2 s au lieu de 1,9 s.
+- Session, réglages publics et aperçus se chargent en arrière-plan ; les pages qui en ont besoin les attendent (1,5 s maximum).
+- Écran de démarrage sans animation, retiré dès que l'accueil est prêt.
+- Services : la liste s'affiche aussitôt, puis se met à jour depuis la base.
+- Catalogue public (services, produits, catégories, réalisations, partenaires) : affichage immédiat depuis la dernière copie locale, mise à jour en arrière-plan.
+- CSS : bundle.css passe de 108 Ko à 80 Ko (règles mortes et doublons supprimés ; rendu identique pixel pour pixel sur 17 pages). tools/bundle-css.py le fait automatiquement (option --report pour la liste, --raw pour ne rien supprimer).
+- Images : photo d'accueil 269 → 77 Ko, bannière 137 → 69 Ko, assistante 126 → 89 Ko.
+- index.html : préchargement des polices, de la photo d'accueil et des modules principaux.
+- sw.js (v22) : le strict nécessaire est installé en premier, le reste en arrière-plan ; images et polices servies sans nouvelle requête ; l'installation ne dépend plus de la bibliothèque externe.
+
+FICHIERS
+- Nouveaux : client/assets/css/v22.css, client/assets/fonts/poppins-Bold.woff, V22-RELEASE-NOTES.txt.
+- Supprimé : client/assets/fonts/montserrat.woff.
+- Modifiés : client/index.html, client/sw.js, client/js/* (main, router, back, offline, preview, guide, prefs, composants et pages), client/assets/css/* (fonts, tokens, v21, bundle), tools/bundle-css.py, tests/test.py (le guide ne bloque plus le test).
+- L'administration n'a pas été modifiée.

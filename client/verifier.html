@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+<title>Vérification — AFRIC INNOVATION</title>
+<style>body{font:17px/1.6 system-ui,sans-serif;max-width:26rem;margin:2rem auto;padding:0 1rem;color-scheme:light dark}img{width:130px}</style></head>
+<body><img src="assets/img/logo.webp" alt="AFRIC INNOVATION"><h1>Vérification de document</h1><div id="r" role="status">Vérification…</div>
+<script type="module">
+const r = document.getElementById('r');
+try {
+  const { sb } = await import('./js/supabase.js');
+  const { data, error } = await sb.rpc('verify_document', { p_code: new URLSearchParams(location.search).get('c') });
+  if (error && error.code !== '22P02') throw error;
+  if (!data) r.textContent = 'Aucun document ne correspond à ce code.';
+  else {
+    const bad = data.status === 'cancelled' || data.status === 'void';
+    r.innerHTML = '<h2></h2><p></p>';
+    r.firstChild.textContent = bad ? 'Document annulé' : 'Document authentique';
+    r.lastChild.textContent = `${data.type} ${data.number} du ${new Date(data.date).toLocaleDateString('fr-FR')} : ${new Intl.NumberFormat('fr-FR').format(data.amount)} FCFA`;
+  }
+} catch { r.textContent = 'Vérification impossible. Réessayez avec une connexion.'; }
+</script></body></html>

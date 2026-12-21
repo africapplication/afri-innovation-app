@@ -1,0 +1,11 @@
+AFRIC INNOVATION — VERSION 10.7.0
+Catalogue produits professionnel
+
+- Galerie multi-photos pour les produits depuis la médiathèque d'administration.
+- Miniatures cliquables sur les fiches produits.
+- Mise en avant des produits dans la boutique.
+- Gestion de variantes (taille, couleur, modèle) et journal de stock associé.
+- Migration Supabase : database/v10_7_product_catalogue.sql
+- Guide : documentation/V10.7-CATALOGUE-PRODUITS.md
+
+IMPORTANT : les variantes ne sont pas encore reliées au RPC de commande V10.6 ; ne pas les utiliser comme options d'achat tant que cette intégration n'est pas livrée. Les prix promotionnels dédiés ne sont pas encore appliqués en caisse. Voir le guide pour les limites et étapes d'installation.

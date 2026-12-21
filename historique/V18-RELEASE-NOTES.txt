@@ -1,0 +1,2 @@
+V18 — Guide de bienvenue modernisé (client et admin)
+L’image de l’assistante (assets/img/assistante.webp) est inchangée.

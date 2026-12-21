@@ -1,0 +1,94 @@
+/* V22 — typographie plus marquée, espaces resserrés, démarrage immédiat. */
+:root{--head:"Poppins","DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+body{font-size:14px;line-height:1.45}
+h1,h2,h3,h4,.sec,.od-ttl h2,.home-hero h1,.store-head h1,.home-section-heading h2{font-family:var(--head);font-weight:700;letter-spacing:-.01em}
+#view h1.t,#view h1{font-size:clamp(22px,6vw,27px);font-weight:700;letter-spacing:-.015em;line-height:1.15;margin:0 0 10px}
+.home-hero h1{font-size:clamp(30px,8.4vw,44px);line-height:1.08;letter-spacing:-.02em;margin:0 0 16px;font-weight:700}
+.home-section-heading h2{font-size:clamp(19px,5.2vw,23px);line-height:1.15;letter-spacing:-.01em;margin:0}
+.store-head h1{font-size:clamp(22px,6vw,27px);letter-spacing:-.015em;margin:0}
+.store-info h3,.home-work-copy h3,.home-service-card h3,.service-tile-copy h3,.work-info h3{font-family:var(--head);font-weight:700;letter-spacing:0}
+.store-info strong,.service-tile-copy small,.ot-total,.product-detail-price,.pv-body>strong{font-family:var(--head);font-weight:700}
+.lg,.bar .lg,.dh b{font-family:var(--head);font-weight:700;letter-spacing:.01em}
+button,.pill,#nav a,.sx-row b,.px-seg button{font-family:var(--font);font-weight:700}
+.eyebrow,.home-work-copy>span,.work-featured{letter-spacing:.06em;font-weight:700}
+
+/* En-tête et barre d'onglets plus compacts */
+#top{padding:calc(env(safe-area-inset-top,0px) + 6px) 12px 6px}
+#nav a{height:58px;margin-top:4px;font-size:12px}
+#view{padding-top:calc(env(safe-area-inset-top,0px) + 66px);padding-bottom:calc(env(safe-area-inset-bottom,0px) + 82px)}
+
+/* Accueil */
+.home-hero{min-height:clamp(250px,72vw,360px);margin:0 0 18px;border-radius:24px}
+.home-hero-content{padding:20px 18px}
+.home-hero-actions{gap:14px}
+.home-section{margin-bottom:18px}
+.home-section-heading{align-items:center;margin-bottom:8px}
+.home-see-all{font-size:12px}
+.home-services-grid,.home-works-grid,.store-grid,.premium-grid,.work-grid{gap:10px}
+.home-service-card>div{padding:9px 11px 11px}
+.home-service-card h3,.home-work-copy h3{margin:0;font-size:13px}
+.home-work-copy{padding:9px 11px 11px}
+.home-work-copy>span{display:block;margin-bottom:2px}
+.home-work-copy p{margin-top:2px}
+
+/* Listes : cartes sans vide inutile */
+.section-meta{display:none}
+.store-head{margin:0 0 8px}
+.store-search-wrap,.search,.gallery-tools input{margin-bottom:8px}
+.gallery-tools{margin:0 0 8px;gap:8px}
+.gallery-categories,.store-categories{padding:0 0 8px}
+details.filters-box{margin-bottom:8px}
+.store-info{padding:9px 10px 10px;min-height:0}
+.store-info h3{margin:0 0 4px}
+.store-buyline{margin:0}
+.service-tile-copy{padding:10px 11px 11px}
+.service-tile-copy h3{margin:0 0 6px;min-height:0}
+.service-actions{margin-top:6px;padding-top:8px}
+.service-add.added{background:var(--gold);color:var(--night);opacity:1}
+.work-info{padding:11px 13px 13px}
+.work-info h3{margin:0 0 3px}
+.work-image{height:190px}
+.work-share{margin-top:8px}
+.work-share button{padding:8px 14px;min-height:36px;font-size:12px}
+.card{padding:12px;margin-bottom:8px}
+.empty{padding:24px 18px}
+.empty i{margin-bottom:10px}
+.empty h2{margin:0 0 4px}
+.empty p{margin:0 0 12px}
+.empty h2:last-child{margin-bottom:0}
+.fm label{margin-bottom:8px}
+.fm textarea{margin-bottom:8px}
+.sx-t,#view:is(.settings,.about,.profile,.notifications) .sx-t{margin:16px 4px 8px}
+#view .sx-group .sx-row{min-height:52px;padding:8px 14px}
+.px-block{padding:12px}
+.sx-foot{margin:14px 0 0}
+
+/* Produit */
+.product-detail-card{gap:12px}
+.product-detail-content>*{margin-top:0}
+.product-detail-content h1{margin:2px 0 6px}
+.product-description{margin:8px 0}
+.product-description p{margin:0}
+.related-products{margin-top:16px}
+.related-products h2{margin:0 0 8px}
+
+/* Écran de démarrage : fixe, sans animation, disparaît aussitôt */
+#splash{background:var(--night)}
+#splash::before,#splash i{display:none}
+#splash img,#splash h1,#splash p{animation:none}
+#splash h1{margin:16px 0 0;font-size:20px;color:#fff}
+#splash.out{opacity:0;scale:1;transition:opacity .15s}
+
+/* Correctifs de mise en page */
+[hidden]{display:none!important}
+.premium-grid,.store-grid,.work-grid,.home-services-grid,.home-works-grid{align-items:stretch}
+.service-actions{margin-top:auto}
+.service-add:disabled{display:none}
+.empty h2{margin:0 0 6px}
+.empty h2+a{margin-top:12px}
+.empty p{margin:0 0 14px}
+
+/* Service sans photo : vignette aux couleurs de la marque, icône au centre */
+.service-tile-image.no-photo{background:linear-gradient(135deg,#101D35,#1d3560)}
+.service-tile-image.no-photo>span{inset:0;right:auto;bottom:auto;width:100%;height:100%;border-radius:0;background:none;color:#fff;box-shadow:none}
+.service-tile-image.no-photo>span svg{width:38px;height:38px;opacity:.9}
