@@ -1,0 +1,31 @@
+name: Ranger les fichiers
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/ranger.yml']
+permissions:
+  contents: write
+jobs:
+  ranger:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 - <<'FIN'
+          import json, os, shutil
+          for f, d in [('main.js','client/js'), ('order-pdf.js','client/js'), ('lot1-premium.css','client/assets/css'), ('jspdf.umd.min.js','client/assets/vendor'), ('patch-android-webview.py','tools')]:
+              if os.path.exists(f):
+                  os.makedirs(d, exist_ok=True)
+                  shutil.move(f, d + '/' + f)
+          for p in ['package.json', 'android-admin/package.json']:
+              j = json.load(open(p))
+              j.setdefault('scripts', {})['capacitor:sync:after'] = 'python3 "$(git rev-parse --show-toplevel)/tools/patch-android-webview.py"'
+              json.dump(j, open(p, 'w'), indent=2)
+          for f in ['android.yml', 'android-apk.yml']:
+              if os.path.exists(f): os.remove(f)
+          FIN
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add -A
+          git commit -m "Rangement des correctifs"
+          git push
