@@ -7,7 +7,7 @@ const editable = el => !!(el && el.closest && el.closest('input,textarea,select,
 
 if (native() || standalone()) {
   const st = document.createElement('style');
-  st.textContent = '*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}input,textarea,[contenteditable="true"],.allow-select,.allow-select *{-webkit-user-select:text;user-select:text}html,body{overscroll-behavior:none}';
+  st.textContent = '*{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior-x:none}input,textarea,[contenteditable="true"],.allow-select,.allow-select *{-webkit-user-select:text;user-select:text}html,body{overscroll-behavior:none}.dr-scroll,.od-body,.pub-layer,dialog,dialog .fm{overscroll-behavior:none}';
   document.head.append(st);
   addEventListener('selectstart', e => { if (!editable(e.target)) e.preventDefault(); }, true);
   addEventListener('contextmenu', e => { if (!editable(e.target)) e.preventDefault(); }, true);
