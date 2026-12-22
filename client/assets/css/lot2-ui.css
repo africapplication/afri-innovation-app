@@ -216,3 +216,9 @@ dialog.gd::before{content:"";position:absolute;left:0;right:0;top:0;height:calc(
 #splash::before{display:none!important}
 #splash .sp-ring{max-width:none;max-height:none}
 #splash{padding:30px}
+
+/* LOT 1 — statut « En cours de livraison » (boutique) */
+.trk-card.st-shipping{--acc:#2f8f9d}
+.ord-status.shipping{background:#def0f2;color:#1c5f69}
+.ord-status.shipping i{background:#2f8f9d}
+.trk-card .ord-progress small{font-size:10.5px}

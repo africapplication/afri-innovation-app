@@ -202,3 +202,6 @@ dialog.gd::before{content:"";position:absolute;left:0;right:0;top:0;height:calc(
 }
 @media(prefers-reduced-motion:reduce){.gd,.gd *{animation:none!important;transition:none!important}}
 
+
+/* LOT 1 — statut « En cours de livraison » (boutique) */
+.st-shipping{--c:var(--info)}

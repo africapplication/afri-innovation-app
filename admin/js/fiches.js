@@ -7,6 +7,7 @@ import { can } from './state.js';
 import { errMsg } from './auth.js';
 import { toast } from './dialogs.js';
 import { openOrder } from './pages/orders.js';
+import { statusLabel } from './order-flow.js';
 
 export const FICHE_KINDS = ['quotes', 'invoices', 'payments', 'clients'];
 const PAY = { cash: 'Espèces', airtel_money: 'Airtel Money', flooz: 'Flooz', zcash: 'Z-Cash', cash_on_delivery: 'À la réception', cash_pickup: 'Au retrait en boutique' };
@@ -69,7 +70,7 @@ const KINDS = {
     kicker: 'Client',
     async load(id) {
       const [p, os, qs] = await Promise.all([sb.from('profiles').select('id,full_name,phone,email,created_at').eq('id', id).single(),
-        sb.from('orders').select('id,number,status,total,amount_paid,created_at', { count: 'exact' }).eq('client_id', id).order('created_at', { ascending: false }).limit(10),
+        sb.from('orders').select('id,number,status,total,amount_paid,created_at,circuit,delivery_mode', { count: 'exact' }).eq('client_id', id).order('created_at', { ascending: false }).limit(10),
         sb.from('quotes').select('id', { count: 'exact', head: true }).eq('client_id', id)]);
       const c = must(p), orders = os.data || [];
       const all = os.error ? null : await sb.from('orders').select('total,amount_paid,status').eq('client_id', id).neq('status', 'cancelled').limit(2000);
@@ -77,7 +78,7 @@ const KINDS = {
       return { row: c, title: esc(c.full_name || c.email || 'Sans nom'), chip: '', body:
         person(c.full_name || c.email || 'Sans nom', c.phone, c.email ? `<a class="od-round" href="mailto:${esc(c.email)}" aria-label="Écrire un e-mail">${icon('bell')}</a>` : '') +
         `<section class="od-card od-sum">${c.email ? row('E-mail', esc(c.email)) : ''}${row('Client depuis', when(c.created_at))}${row('Commandes', os.error ? '—' : num(os.count || 0))}${row('Devis', qs.error ? '—' : num(qs.count || 0))}${sum ? row('Total commandé', fcfa(sum.t)) + row('Total encaissé', fcfa(sum.p)) + row('Reste à payer', fcfa(Math.max(0, sum.t - sum.p)), 'tot') : ''}</section>` +
-        sec('box', 'Dernières commandes', os, orders.map(x => `<button type="button" class="od-pm od-link" data-order="${esc(x.id)}"><i>${icon('box')}</i><div><b>${esc(x.number)}</b><small>${esc(ST[x.status] || x.status)} · ${when(x.created_at)}</small></div><strong>${fcfa(x.total)}</strong></button>`).join(''), 'Aucune commande.', os.count > 10 ? `10 sur ${num(os.count)}` : '') };
+        sec('box', 'Dernières commandes', os, orders.map(x => `<button type="button" class="od-pm od-link" data-order="${esc(x.id)}"><i>${icon('box')}</i><div><b>${esc(x.number)}</b><small>${esc(statusLabel(x, x.status, ST))} · ${when(x.created_at)}</small></div><strong>${fcfa(x.total)}</strong></button>`).join(''), 'Aucune commande.', os.count > 10 ? `10 sur ${num(os.count)}` : '') };
     },
     acts: () => []
   }

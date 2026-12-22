@@ -6,10 +6,11 @@ import { q, fcfa, when } from '../data.js';
 import { bar, swipeClose } from '../sheet.js';
 import { printOrder } from '../order-pdf.js';
 import { isCancel } from '../file-save.js';
+import { isShop, isDelivery, shopSteps, shopIndex, shortLabel, statusLabel } from '../order-flow.js';
 
 const ST = {
   pending:'En attente', confirmed:'Confirmée', in_production:'En préparation',
-  ready:'Prête', delivered:'Livrée', cancelled:'Annulée',
+  ready:'Prête', shipping:'En cours de livraison', delivered:'Livrée', cancelled:'Annulée',
   requested:'En attente', validated:'Validé', rejected:'Refusé',
   converted:'Transformé en commande', expired:'Expiré'
 };
@@ -27,12 +28,23 @@ const STATUS_HELP = {
   delivered:'Votre commande a été livrée. Merci pour votre confiance.',
   cancelled:'Cette commande a été annulée.'
 };
+// Textes d'accompagnement propres à la boutique (les services gardent STATUS_HELP).
+const shopHelp = o => ({
+  pending:'Commande reçue. Elle attend la confirmation de la boutique.',
+  confirmed:'Votre commande est confirmée.',
+  in_production:'La boutique prépare vos articles.',
+  ready:isDelivery(o) ? 'Votre commande est préparée, elle sera bientôt expédiée.' : 'Votre commande est prête : vous pouvez venir la récupérer à la boutique.',
+  shipping:'Votre commande est en cours de livraison.',
+  delivered:isDelivery(o) ? 'Votre commande a été livrée. Merci pour votre confiance.' : 'Vous avez récupéré votre commande. Merci pour votre confiance.',
+  cancelled:STATUS_HELP.cancelled
+})[o.status];
+const helpFor = o => (isShop(o) ? shopHelp(o) : STATUS_HELP[o.status]);
 const money = n => fcfa(Number(n || 0));
 const dateShort = value => {
   try { return new Intl.DateTimeFormat('fr-FR',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}).format(new Date(value)); }
   catch { return when(value); }
 };
-const ACTIVE = ['pending','confirmed','in_production','ready'];
+const ACTIVE = ['pending','confirmed','in_production','ready','shipping'];
 const isActive = o => ACTIVE.includes(o.status);
 const ago = value => {
   const t = new Date(value).getTime(); if (!t) return '';
@@ -42,10 +54,11 @@ const ago = value => {
   const d = Math.round(h / 24); return d < 8 ? `il y a ${d} j` : `le ${dateShort(value)}`;
 };
 const SHORT = { converted:'Commandé', in_production:'En préparation' };
-const badge = status => `<span class="ord-status ${esc(status)}"><i></i>${esc(SHORT[status] || ST[status] || status)}</span>`;
+const badge = (status, order) => `<span class="ord-status ${esc(status)}"><i></i>${esc(isShop(order) ? statusLabel(order, status, ST) : SHORT[status] || ST[status] || status)}</span>`;
 const TRK_ICON = {
   pending:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
   confirmed:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16 9.5"/></svg>',
+  shipping:'<svg viewBox="0 0 24 24"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><circle cx="7.5" cy="17.5" r="1.8"/><circle cx="17.5" cy="17.5" r="1.8"/></svg>',
   in_production:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>',
   ready:'<svg viewBox="0 0 24 24"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg>',
   delivered:'<svg viewBox="0 0 24 24"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><circle cx="7.5" cy="17.5" r="1.8"/><circle cx="17.5" cy="17.5" r="1.8"/></svg>',
@@ -55,17 +68,19 @@ const TRK_ICON = {
 const QSTEPS = ['requested','validated','converted'];
 const QSTEP_LABELS = ['Demande','Chiffré','Commande'];
 const stepper = (labels, cur, done, closedNote) => `<ol class="ord-progress" style="--n:${labels.length};--p:${cur < 0 ? 0 : Math.min(cur, labels.length - 1) / (labels.length - 1)}" aria-label="${esc(closedNote)}">${labels.map((l,i)=>`<li class="${i <= cur ? 'done' : ''}${i === cur && !done ? ' current' : ''}"><span>${i < cur || (i === cur && done) ? '✓' : i+1}</span><small>${l}</small></li>`).join('')}</ol>`;
-const progress = status => {
+const progress = o => {
+  const status = o.status;
   if (status === 'cancelled') return `<div class="trk-closed">Commande annulée</div>`;
+  if (isShop(o)) return stepper(shopSteps(o).map(s => shortLabel(o, s)), shopIndex(o), status === 'delivered', 'Progression de la commande');
   return stepper(['Confirmée','Préparation','Prête','Livrée'], status === 'pending' ? -1 : STEPS.indexOf(status), status === 'delivered', 'Progression de la commande');
 };
 const card = r => {
   const paid = Number(r.amount_paid || 0), total = Number(r.total || 0), pct = total > 0 ? Math.min(100, Math.round(paid / total * 100)) : 0;
   const payTxt = total > 0 && paid >= total ? 'Payée en totalité' : `Payé ${money(paid)} · Reste ${money(r.balance_due)}`;
   return `<article class="trk-card st-${esc(r.status)}" data-order="${esc(r.id)}">
-  <header class="trk-top"><span class="trk-ico" aria-hidden="true">${TRK_ICON[r.status] || TRK_ICON.pending}</span><div class="trk-id"><b>${esc(r.number)}</b><small>${esc(dateShort(r.created_at))}</small></div>${badge(r.status)}</header>
-  ${progress(r.status)}
-  <p class="trk-note"><span>${esc(STATUS_HELP[r.status] || 'Consultez le détail de votre commande.')}</span>${r.updated_at ? `<small class="trk-ago">Mis à jour ${esc(ago(r.updated_at))}</small>` : ''}</p>
+  <header class="trk-top"><span class="trk-ico" aria-hidden="true">${TRK_ICON[r.status] || TRK_ICON.pending}</span><div class="trk-id"><b>${esc(r.number)}</b><small>${esc(dateShort(r.created_at))}</small></div>${badge(r.status, r)}</header>
+  ${progress(r)}
+  <p class="trk-note"><span>${esc(helpFor(r) || 'Consultez le détail de votre commande.')}</span>${r.updated_at ? `<small class="trk-ago">Mis à jour ${esc(ago(r.updated_at))}</small>` : ''}</p>
   <footer class="trk-foot"><div class="trk-money"><small>Total</small><strong>${money(r.total)}</strong></div><button type="button" class="trk-go" data-detail="${esc(r.id)}" aria-label="Voir le suivi de ${esc(r.number)}">Suivre <span>→</span></button>${r.status === 'cancelled' ? '' : `<div class="trk-pay"><div class="trk-pay-bar"><i style="width:${pct}%"></i></div><small>${payTxt}</small></div>`}</footer>
 </article>`;
 };
@@ -88,7 +103,7 @@ function watch() {
   addEventListener('hashchange',stop,{once:true});
 }
 async function loadOrders() {
-  const rows = await q(sb.from('orders').select('id,number,status,total,subtotal,discount,delivery_fee,amount_paid,balance_due,payment_status,delivery_mode,delivery_address,requested_payment_method,notes,created_at,updated_at').eq('client_id',user().id).order('created_at',{ascending:false}).limit(50));
+  const rows = await q(sb.from('orders').select('id,number,status,total,subtotal,discount,delivery_fee,amount_paid,balance_due,payment_status,delivery_mode,circuit,delivery_address,requested_payment_method,notes,created_at,updated_at').eq('client_id',user().id).order('created_at',{ascending:false}).limit(50));
   allOrders = (rows || []).map((o,i)=>[o,i]).sort((a,b)=>(isActive(a[0])?0:1)-(isActive(b[0])?0:1)||a[1]-b[1]).map(x=>x[0]); lastOrders = allOrders; return allOrders;
 }
 async function loadQuotes() {
@@ -154,7 +169,7 @@ function filtered() {
   return allOrders.filter(o => {
     const statusOK = activeFilter === 'all' || (activeFilter === 'active' ? isActive(o) : activeFilter === 'delivered' ? o.status === 'delivered' : o.status === 'cancelled');
     const qv = searchText.trim().toLocaleLowerCase('fr');
-    return statusOK && (!qv || `${o.number} ${ST[o.status] || o.status}`.toLocaleLowerCase('fr').includes(qv));
+    return statusOK && (!qv || `${o.number} ${statusLabel(o, o.status, ST)}`.toLocaleLowerCase('fr').includes(qv));
   });
 }
 const trkSwitch = () => `<div class="trk-switch" role="tablist" aria-label="Commandes ou devis"><button type="button" role="tab" aria-selected="${trkView==='orders'}" data-trk="orders">Commandes<small>${allOrders.length}</small></button><button type="button" role="tab" aria-selected="${trkView==='quotes'}" data-trk="quotes">Devis<small>${allQuotes.length}</small></button></div>`;
@@ -167,14 +182,14 @@ function paintList() {
   const count = f => allOrders.filter(o => f(o)).length;
   const counts = {all:allOrders.length,active:count(isActive),delivered:count(o=>o.status==='delivered'),cancelled:count(o=>o.status==='cancelled')};
   const items = filtered();
-  const tabs = [['all','Toutes'],['active','En cours'],['delivered','Livrées'],['cancelled','Annulées']];
+  const tabs = [['all','Toutes'],['active','En cours'],['delivered','Terminées'],['cancelled','Annulées']];
   const due = allOrders.filter(o => o.status !== 'cancelled').reduce((t, o) => t + Math.max(0, Number(o.balance_due || 0)), 0);
-  const stats = allOrders.length ? `<div class="ord-summary trk-stats"><div><span>En cours</span><b>${counts.active}</b></div><div><span>Livrées</span><b>${counts.delivered}</b></div><div class="${due ? 'due' : ''}"><span>Reste à payer</span><b>${money(due)}</b></div></div>` : '';
+  const stats = allOrders.length ? `<div class="ord-summary trk-stats"><div><span>En cours</span><b>${counts.active}</b></div><div><span>Terminées</span><b>${counts.delivered}</b></div><div class="${due ? 'due' : ''}"><span>Reste à payer</span><b>${money(due)}</b></div></div>` : '';
   el.innerHTML = `${head}
   ${stats}
   ${allOrders.length > 4 || searchText ? searchBar({id:'ord-search',placeholder:'Rechercher une commande…',label:'Rechercher par numéro de commande',value:searchText}) : ''}
   <div class="ord-tabs" role="tablist" aria-label="Filtrer les commandes">${tabs.map(([k,l])=>`<button type="button" role="tab" aria-selected="${activeFilter===k}" data-filter="${k}">${l}<small>${counts[k]}</small></button>`).join('')}</div>
-  <div class="ord-list-head"><h2>${activeFilter==='all'?'Historique des commandes':activeFilter==='active'?'Commandes en cours':activeFilter==='delivered'?'Commandes livrées':'Commandes annulées'}</h2><small>${items.length} résultat(s)</small></div>
+  <div class="ord-list-head"><h2>${activeFilter==='all'?'Historique des commandes':activeFilter==='active'?'Commandes en cours':activeFilter==='delivered'?'Commandes terminées':'Commandes annulées'}</h2><small>${items.length} résultat(s)</small></div>
   <div class="ord-list">${items.length ? items.map(card).join('') : `<div class="ord-empty"><span>⌑</span><b>Aucune commande trouvée</b><p>${searchText?'Essayez un autre numéro ou effacez la recherche.':'Vos commandes apparaîtront ici dès votre premier achat.'}</p>${!allOrders.length?'<a href="#/shop">Découvrir la boutique →</a>':''}</div>`}</div>`;
   bindSwitch(el);
   const input = el.querySelector('#ord-search');
@@ -207,7 +222,16 @@ async function fillDetail(c) {
     const known=historyRows.map(x=>x.to_status);
     const rank=STEPS.indexOf(order.status), pickup=/pickup|retrait|boutique|magasin/i.test(order.delivery_mode||'');
     const labels=STEP_LABELS.map((l,i)=>i===2&&pickup?'Prête pour le retrait':l);
-    const stages=STEPS.map((s,i)=>{
+    // Boutique : parcours propre, selon retrait ou livraison.
+    const shopStages=()=>{
+      const at=shopIndex(order);
+      return shopSteps(order).map((s,i)=>{
+        const found=historyRows.find(x=>x.to_status===s), done=i<at||(i===at&&order.status==='delivered')||(s==='pending'&&order.status!=='pending'), active=!done&&i===at;
+        const note=found?dateShort(found.created_at):done?'Terminée':active?(s==='pending'?'En attente de confirmation':'Étape actuelle'):'À venir';
+        return `<li class="${done?'done':''}${active?' current':''}"><i>${done?'✓':i+1}</i><div><b>${esc(statusLabel(order,s,ST))}</b><small>${esc(note)}</small></div></li>`;
+      }).join('');
+    };
+    const stages=isShop(order)?shopStages():STEPS.map((s,i)=>{
       // Terminée = l'historique l'atteste OU le statut actuel est plus avancé (étape sautée par l'équipe).
       const found=historyRows.find(x=>x.to_status===s);
       const done=known.includes(s)||i<rank||(i===rank&&order.status==='delivered');
@@ -216,16 +240,16 @@ async function fillDetail(c) {
       return `<li class="${done?'done':''}${active?' current':''}"><i>${done?'✓':i+1}</i><div><b>${labels[i]}</b><small>${esc(note)}</small></div></li>`;
     }).join('');
     const paid=Number(order.amount_paid||0),due=Math.max(0,Number(order.balance_due ?? (order.total-paid)));
-    body.innerHTML=`<section class="ord-detail-hero"><div class="ord-detail-ref"><small>COMMANDE</small><b>${esc(order.number)}</b>${badge(order.status)}</div><strong>${money(order.total)}</strong><small>Passée le ${esc(dateShort(order.created_at))}${order.updated_at ? ` · mise à jour ${esc(ago(order.updated_at))}` : ''}</small><p>${esc(STATUS_HELP[order.status]||'Suivez la progression de votre commande.')}</p></section>
+    body.innerHTML=`<section class="ord-detail-hero"><div class="ord-detail-ref"><small>COMMANDE</small><b>${esc(order.number)}</b>${badge(order.status,order)}</div><strong>${money(order.total)}</strong><small>Passée le ${esc(dateShort(order.created_at))}${order.updated_at ? ` · mise à jour ${esc(ago(order.updated_at))}` : ''}</small><p>${esc(helpFor(order)||'Suivez la progression de votre commande.')}</p></section>
     <section class="ord-detail-section"><h3><span>◉</span> Suivi de votre commande</h3>${cancelled?'<p class="ord-cancel-note">Cette commande a été annulée. Contactez notre équipe si vous avez besoin d’assistance.</p>':`<ol class="ord-timeline">${stages}</ol>`}${delivery?.status?`<div class="ord-delivery-note"><b>Livraison : ${esc(({to_prepare:'À préparer',in_transit:'En cours de livraison',delivered:'Livrée',failed:'Incident'})[delivery.status]||delivery.status)}</b>${delivery.courier_name?`<small>Livreur : ${esc(delivery.courier_name)}</small>`:''}${delivery.address?`<small>Adresse : ${esc(delivery.address)}</small>`:''}${delivery.scheduled_at?`<small>Prévue le : ${esc(dateShort(delivery.scheduled_at))}</small>`:''}</div>`:''}</section>
     <section class="ord-detail-section"><h3><span>▣</span> Articles commandés <small>${lines.length}</small></h3>${lines.length?lines.map(x=>`<div class="ord-line"><div class="ord-line-icon">▣</div><div><b>${esc(x.label)}</b><small>Quantité : ${Number(x.quantity)} · ${money(x.unit_price)} / unité</small>${x.note?`<small>${esc(x.note)}</small>`:''}</div><strong>${money(x.line_total)}</strong></div>`).join(''):'<p class="sub">Aucun article renseigné.</p>'}</section>
     <section class="ord-detail-section"><h3><span>▤</span> Récapitulatif</h3><div class="ord-total-row"><span>Sous-total</span><b>${money(order.subtotal ?? order.total)}</b></div>${order.discount?`<div class="ord-total-row"><span>Remise</span><b>− ${money(order.discount)}</b></div>`:''}<div class="ord-total-row"><span>Livraison</span><b>${Number(order.delivery_fee||0)?money(order.delivery_fee):'Offerte'}</b></div><div class="ord-total-row grand"><span>Total</span><b>${money(order.total)}</b></div><div class="ord-payment"><span>Déjà payé</span><b>${money(paid)}</b><span>Reste à payer</span><b>${money(due)}</b></div></section>
-    <section class="ord-detail-section"><h3><span>◷</span> Historique</h3>${historyRows.length?`<ol class="ord-history">${historyRows.map(x=>`<li><b>${esc(ST[x.to_status]||x.to_status)}</b><small>${esc(dateShort(x.created_at))}</small></li>`).reverse().join('')}</ol>`:'<p class="sub">L’historique détaillé sera disponible dès la première mise à jour.</p>'}</section>
+    <section class="ord-detail-section"><h3><span>◷</span> Historique</h3>${historyRows.length?`<ol class="ord-history">${historyRows.map(x=>`<li><b>${esc(statusLabel(order,x.to_status,ST))}</b><small>${esc(dateShort(x.created_at))}</small></li>`).reverse().join('')}</ol>`:'<p class="sub">L’historique détaillé sera disponible dès la première mise à jour.</p>'}</section>
     ${order.notes?`<section class="ord-detail-section"><h3>Note de commande</h3><p>${esc(order.notes)}</p></section>`:''}
     <div class="ord-detail-actions"><button type="button" data-print>Imprimer le récapitulatif</button><a href="https://wa.me/22790745158?text=${encodeURIComponent('Bonjour, je souhaite des nouvelles de ma commande ' + order.number)}" target="_blank" rel="noopener">Demander des nouvelles</a></div>`;
     body.querySelector('[data-print]')?.addEventListener('click',async ev=>{
       const b=ev.currentTarget; b.disabled=true;
-      try { await printOrder({order,lines,delivery,paid,due,money,dateShort,statusLabel:ST[order.status]||order.status,history:historyRows.map(x=>({label:ST[x.to_status]||x.to_status,at:dateShort(x.created_at)}))}); }
+      try { await printOrder({order,lines,delivery,paid,due,money,dateShort,statusLabel:statusLabel(order,order.status,ST),history:historyRows.map(x=>({label:statusLabel(order,x.to_status,ST),at:dateShort(x.created_at)}))}); }
       catch(e){ if(!isCancel(e)) alert('Impression impossible : '+errMsg(e)); }
       b.disabled=false;
     });

@@ -5,8 +5,9 @@ import { ROW, NEW } from '../actions.js';
 import { can } from '../state.js';
 import { errMsg } from '../auth.js';
 import { toast } from '../dialogs.js';
+import { isShop, shopSteps, shopIndex, shortLabel, statusLabel } from '../order-flow.js';
 
-const PAGE = 20, SEL = 'id,number,status,total,amount_paid,client_id,customer_name,customer_phone,delivery_mode,created_at,profiles(full_name,phone)';
+const PAGE = 20, SEL = 'id,number,status,total,amount_paid,client_id,customer_name,customer_phone,delivery_mode,circuit,created_at,profiles(full_name,phone)';
 const F = { status: '', from: '', to: '', q: '' };
 const name = o => o.profiles?.full_name || o.customer_name || 'Client comptoir';
 const PAY = { cash: 'Espèces', airtel_money: 'Airtel Money', flooz: 'Flooz', zcash: 'Z-Cash', cash_on_delivery: 'À la réception', cash_pickup: 'Au retrait en boutique' };
@@ -15,7 +16,9 @@ const PST = { pending: 'En vérification', validated: 'Validé', rejected: 'Refu
 const STEPS = ['pending', 'confirmed', 'in_production', 'ready', 'delivered'];
 const MIC = { cash: 'coin', airtel_money: 'wallet', flooz: 'wallet', zcash: 'wallet', cash_on_delivery: 'truck', cash_pickup: 'store' };
 const ini = n => String(n || '?').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?';
-const chip = st => `<span class="chip st-${esc(st)}"><i></i>${esc(ST[st] || st)}</span>`;
+// Dans la liste, libellé court pour la boutique (le libellé complet figure dans le détail).
+const chip = (o, short) => `<span class="chip st-${esc(o.status)}"><i></i>${esc(short && isShop(o) && ['ready', 'shipping', 'delivered'].includes(o.status) ? shortLabel(o, o.status) : statusLabel(o, o.status, ST))}</span>`;
+const addressText = a => !a || typeof a === 'string' ? a || '' : [a.recipient, a.phone, a.neighborhood, a.city, a.details].filter(Boolean).join(', ');
 const paidPct = o => o.total > 0 ? Math.min(100, Math.round(o.amount_paid / o.total * 100)) : 100;
 let rows = [], total = 0, seq = 0;
 
@@ -23,14 +26,14 @@ export const waLink = o => {
   let p = String(o.profiles?.phone || o.customer_phone || '').replace(/\D/g, '').replace(/^00/, '');
   if (p.length === 8) p = '227' + p;
   if (p.length < 10) return '';
-  const msg = `Bonjour ${name(o)}, votre commande ${o.number} chez AFRIC Innovation est : ${ST[o.status] || o.status}. Total : ${fcfa(o.total)}. Reste à payer : ${fcfa(Math.max(0, o.total - o.amount_paid))}. Merci !`;
+  const msg = `Bonjour ${name(o)}, votre commande ${o.number} chez AFRIC Innovation est : ${statusLabel(o, o.status, ST)}. Total : ${fcfa(o.total)}. Reste à payer : ${fcfa(Math.max(0, o.total - o.amount_paid))}. Merci !`;
   return `https://wa.me/${p}?text=${encodeURIComponent(msg)}`;
 };
 
 export default () => {
   document.title = 'Commandes — Administration';
-  const opts = [['', 'Tous les statuts'], ['todo', 'À traiter'], ['progress', 'En cours'], ...['pending', 'confirmed', 'in_production', 'ready', 'delivered', 'cancelled'].map(s => [s, ST[s]])];
-  const chips = [['', 'Toutes'], ['todo', 'À traiter'], ['progress', 'En cours'], ['delivered', 'Livrées']];
+  const opts = [['', 'Tous les statuts'], ['todo', 'À traiter'], ['progress', 'En cours'], ...['pending', 'confirmed', 'in_production', 'ready', 'shipping', 'delivered', 'cancelled'].map(s => [s, s === 'delivered' ? 'Livrée / récupérée' : ST[s]])];
+  const chips = [['', 'Toutes'], ['todo', 'À traiter'], ['progress', 'En cours'], ['delivered', 'Terminées']];
   return `<h1 class="t">Commandes</h1>
 <nav class="order-quick" id="orderQuick" aria-label="Filtres rapides">${chips.map(([v, l], i) => `<button type="button" data-qfilter="${v}"${i ? '' : ' class="active"'}>${l}<em data-n="${v || 'all'}"></em></button>`).join('')}</nav>
 <div class="of"><label class="sbar">${icon('search')}<input id="oq" type="search" placeholder="Numéro, client, téléphone" aria-label="Rechercher une commande" value="${esc(F.q)}" autocomplete="off"><button type="button" class="sbar-x" aria-label="Effacer la recherche">×</button></label>
@@ -42,7 +45,7 @@ export default () => {
 
 async function query(offset) {
   let r = sb.from('orders').select(SEL, { count: 'exact' });
-  if (F.status === 'todo') r = r.in('status', ['pending', 'confirmed']); else if (F.status === 'progress') r = r.in('status', ['in_production', 'ready']); else if (F.status === 'delivered') r = r.eq('status', 'delivered'); else if (F.status) r = r.eq('status', F.status);
+  if (F.status === 'todo') r = r.in('status', ['pending', 'confirmed']); else if (F.status === 'progress') r = r.in('status', ['in_production', 'ready', 'shipping']); else if (F.status === 'delivered') r = r.eq('status', 'delivered'); else if (F.status) r = r.eq('status', F.status);
   if (F.from) r = r.gte('created_at', F.from + 'T00:00:00+01:00');
   if (F.to) r = r.lte('created_at', F.to + 'T23:59:59.999+01:00');
   const s = F.q.replace(/[,()"'\\%*]/g, ' ').trim();
@@ -59,7 +62,7 @@ export async function mount() {
   const $ = id => document.getElementById(id), list = $('ol'), more = $('om');
   const refreshCounts = async () => {
     const q = f => { let r = sb.from('orders').select('id', { count: 'exact', head: true }); return f ? f(r) : r; };
-    const res = await Promise.all([q(), q(r => r.in('status', ['pending', 'confirmed'])), q(r => r.in('status', ['in_production', 'ready'])), q(r => r.eq('status', 'delivered'))]);
+    const res = await Promise.all([q(), q(r => r.in('status', ['pending', 'confirmed'])), q(r => r.in('status', ['in_production', 'ready', 'shipping'])), q(r => r.eq('status', 'delivered'))]);
     ['all', 'todo', 'progress', 'delivered'].forEach((k, i) => { const el = document.querySelector(`#orderQuick [data-n="${k}"]`); if (el) el.textContent = res[i].error ? '' : num(res[i].count || 0); });
   };
   if (location.hash === '#/orders/todo') { F.status = 'todo'; history.replaceState(history.state, '', '#/orders'); }
@@ -80,7 +83,7 @@ export async function mount() {
 <span class="oc-main"><span class="oc-top"><b>${esc(name(o))}</b></span><span class="oc-name">${esc(o.number)} · ${when(o.created_at)}</span>
 <span class="oc-meter" aria-hidden="true"><i style="width:${pc}%"></i></span>
 <small>${due ? `Reste ${fcfa(due)}` : 'Payée'}</small></span>
-<span class="oc-amt"><b class="amt">${fcfa(o.total)}</b>${chip(o.status)}</span></button>`; }).join('');
+<span class="oc-amt"><b class="amt">${fcfa(o.total)}</b>${chip(o, true)}</span></button>`; }).join('');
     more.hidden = rows.length >= total;
     syncQuick();
   };
@@ -130,11 +133,11 @@ async function detail(id, reload) {
     const row = (a, b, cls = '') => `<div class="ol ${cls}"><span>${a}</span><b>${b}</b></div>`;
     const due = Math.max(0, o.total - o.amount_paid), pc = paidPct(o), wa = waLink(o), phone = o.profiles?.phone || o.customer_phone || '';
     const tel = String(phone).replace(/[^\d+]/g, '');
-    const idx = STEPS.indexOf(o.status), cancelled = o.status === 'cancelled';
+    const steps = isShop(o) ? shopSteps(o) : STEPS, idx = isShop(o) ? shopIndex(o) : STEPS.indexOf(o.status), cancelled = o.status === 'cancelled';
     const stepper = cancelled ? '<p class="od-cancel">Cette commande a été annulée.</p>' :
-      `<ol class="od-steps" aria-label="Progression de la commande">${STEPS.map((k, n) => `<li class="${n < idx ? 'done' : ''}${n === idx ? ' now' : ''}"><i>${n < idx ? icon('check') : n + 1}</i><span>${esc(ST[k])}</span></li>`).join('')}</ol>`;
+      `<ol class="od-steps" aria-label="Progression de la commande">${steps.map((k, n) => `<li class="${n < idx ? 'done' : ''}${n === idx ? ' now' : ''}"><i>${n < idx ? icon('check') : n + 1}</i><span>${esc(isShop(o) ? shortLabel(o, k) : ST[k])}</span></li>`).join('')}</ol>`;
     const acts = can('orders', 'write') ? ROW.orders.map((a, n) => `<button type="button" class="od-act" data-a="${n}">${esc(a[0])}</button>`).join('') : '';
-    d.innerHTML = bar(esc(o.number), chip(o.status)) + `<div class="od-body">
+    d.innerHTML = bar(esc(o.number), chip(o)) + `<div class="od-body">
 <section class="od-hero"><div><small>Total de la commande</small><strong>${fcfa(o.total)}</strong><span>${when(o.created_at)}</span></div>
 <div class="od-pay ${due ? 'due' : 'ok'}"><b>${due ? 'Reste ' + fcfa(due) : 'Entièrement payée'}</b><span class="od-meter"><i style="width:${pc}%"></i></span><small>${fcfa(o.amount_paid)} encaissé · ${pc} %</small></div></section>
 ${stepper}
@@ -143,8 +146,8 @@ ${tel.length >= 8 ? `<a class="od-round" href="tel:${esc(tel)}" aria-label="Appe
 ${sec('bag', 'Articles', res[1], (items || []).map(x => `<div class="od-item"><span class="q">${num(x.quantity)}×</span><div><b>${esc(x.label)}</b><small>${fcfa(x.unit_price)} l’unité${x.note ? ' · ' + esc(x.note) : ''}</small></div><strong>${fcfa(x.line_total)}</strong></div>`).join(''), 'Aucun article.', (items || []).length ? String((items || []).length) : '')}
 <section class="od-card od-sum">${row('Sous-total', fcfa(o.subtotal))}${o.discount ? row('Remise', '− ' + fcfa(o.discount), 'disc') : ''}${row('Livraison', o.delivery_fee ? fcfa(o.delivery_fee) : 'Gratuite')}${row('Total', fcfa(o.total), 'tot')}</section>
 ${sec('wallet', 'Paiements', res[2], (pays || []).map(p => `<div class="od-pm"><i>${icon(MIC[p.method] || 'wallet')}</i><div><b>${esc(PAY[p.method] || p.method)}</b><small>${esc(PST[p.status] || p.status)}${p.reference ? ' · Réf. ' + esc(p.reference) : ''}</small></div><strong>${fcfa(p.amount)}</strong></div>`).join(''), 'Aucun paiement.')}
-${sec('truck', 'Livraison', res[3], `<div class="od-pm"><i>${icon(o.delivery_mode === 'delivery' ? 'truck' : 'store')}</i><div><b>${o.delivery_mode === 'delivery' ? 'Livraison à domicile' : 'Retrait en boutique'}</b>${o.delivery_mode === 'delivery' ? `<small>${esc(o.delivery_address || 'Adresse non renseignée')}</small>` : ''}</div></div>` + (dels || []).map(x => `<div class="od-pm"><i>${icon('user')}</i><div><b>${esc(x.courier_name || 'Livreur à affecter')}</b><small>${esc(ST[x.status] || x.status)} ${esc(x.phone || '')}</small></div></div>`).join(''), '')}
-${sec('doc', 'Historique', res[4], (hist || []).length ? `<ol class="od-tl">${hist.map((h, n) => { const a = who.find(w => w.id === h.changed_by); return `<li class="${n === hist.length - 1 ? 'last' : ''}"><i></i><div><b>${esc(ST[h.to_status] || h.to_status)}</b><small>${esc([a?.full_name || a?.email, when(h.created_at)].filter(Boolean).join(' · '))}</small></div></li>`; }).reverse().join('')}</ol>` : '', 'Aucun historique.')}
+${sec('truck', 'Livraison', res[3], `<div class="od-pm"><i>${icon(o.delivery_mode === 'delivery' ? 'truck' : 'store')}</i><div><b>${o.delivery_mode === 'delivery' ? 'Livraison à domicile' : 'Retrait en boutique'}</b>${o.delivery_mode === 'delivery' ? `<small>${esc(addressText(o.delivery_address) || 'Adresse non renseignée')}</small>` : ''}</div></div>` + (dels || []).map(x => `<div class="od-pm"><i>${icon('user')}</i><div><b>${esc(x.courier_name || 'Livreur à affecter')}</b><small>${esc(ST[x.status] || x.status)} ${esc(x.phone || '')}</small></div></div>`).join(''), '')}
+${sec('doc', 'Historique', res[4], (hist || []).length ? `<ol class="od-tl">${hist.map((h, n) => { const a = who.find(w => w.id === h.changed_by); return `<li class="${n === hist.length - 1 ? 'last' : ''}"><i></i><div><b>${esc(statusLabel(o, h.to_status, ST))}</b><small>${esc([a?.full_name || a?.email, when(h.created_at)].filter(Boolean).join(' · '))}</small></div></li>`; }).reverse().join('')}</ol>` : '', 'Aucun historique.')}
 ${o.notes ? `<section class="od-card"><h3><i>${icon('edit')}</i>Instructions</h3><p class="od-note">${esc(o.notes)}</p></section>` : ''}
 </div>
 ${acts || wa ? `<footer class="od-dock">${acts}${wa ? `<a class="od-act wa" href="${wa}" target="_blank" rel="noopener">${icon('bell')}WhatsApp</a>` : ''}</footer>` : ''}`;

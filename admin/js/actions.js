@@ -8,6 +8,7 @@ import { state } from './state.js';
 import { fcfa, ROLE } from './fmt.js';
 import { openDocument } from './documents.js';
 import { toast, alertBox, confirmBox } from './dialogs.js';
+import { isShop, isDelivery, shopActions, statusLabel } from './order-flow.js';
 const ok = ({ data, error }) => { if (error) throw error.code === 'P0001' ? userErr(error.message) : error; return data; };
 // Upload direct des images produit depuis le formulaire d'administration.
 async function uploadProductImages(productId, files) {
@@ -126,8 +127,14 @@ export const ROW = {
   ],
   purchases: [['Réceptionner', async (r, done) => { ok(await sb.rpc('receive_purchase', { p_purchase_id: r.id })); done(); }]],
   orders: [
-    ['Statut', (r, done) => dialog(`Statut ${esc(r.number)}`, select('Nouveau statut', 'status', STATUS), async v =>
-      ok(await sb.from('orders').update({ status: v.status }).eq('id', r.id)), done)],
+    ['Statut', (r, done) => {
+      // Boutique : seules les étapes suivantes du bon parcours sont proposées. Services : liste habituelle.
+      const options = isShop(r) ? shopActions(r) : STATUS;
+      if (!options.length) return toast('Cette commande est clôturée.');
+      const info = isShop(r) ? `<p class="hint">Boutique · ${isDelivery(r) ? 'Livraison à domicile' : 'Retrait en boutique'} · Actuellement : <b>${esc(statusLabel(r, r.status))}</b></p>` : '';
+      return dialog(`Statut ${esc(r.number)}`, info + select('Nouveau statut', 'status', options), async v =>
+        ok(await sb.from('orders').update({ status: v.status }).eq('id', r.id)), done);
+    }],
     ['Paiement', (r, done) => dialog(`Paiement ${esc(r.number)}`, `<p>Reste : ${fcfa(r.total - r.amount_paid)}</p>` + field('Montant reçu en espèces (FCFA)', 'amount', 'number', num()), async v =>
       ok(await sb.from('payments').insert({ order_id: r.id, amount: +v.amount, method: 'cash' })), done)],
     ['Facturer', async (r, done) => { ok(await sb.rpc('create_invoice_from_order', { p_order_id: r.id })); toast('Facture créée.'); done(); }]
