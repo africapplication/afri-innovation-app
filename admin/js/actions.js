@@ -137,7 +137,22 @@ export const ROW = {
     }],
     ['Paiement', (r, done) => dialog(`Paiement ${esc(r.number)}`, `<p>Reste : ${fcfa(r.total - r.amount_paid)}</p>` + field('Montant reçu en espèces (FCFA)', 'amount', 'number', num()), async v =>
       ok(await sb.from('payments').insert({ order_id: r.id, amount: +v.amount, method: 'cash' })), done)],
-    ['Facturer', async (r, done) => { ok(await sb.rpc('create_invoice_from_order', { p_order_id: r.id })); toast('Facture créée.'); done(); }]
+    ['Devis / Facture', async (r, done) => {
+      const o = ok(await sb.from('orders').select('circuit,quote_id,status').eq('id', r.id).single());
+      // Service issu d'un devis, pas encore confirmé : on montre le devis. Sinon : la facture.
+      if (o.circuit === 'service' && o.quote_id && o.status === 'pending') return openDocument('quotes', o.quote_id);
+      const found = ok(await sb.from('invoices').select('id').eq('order_id', r.id).neq('status', 'cancelled').limit(1));
+      const id = found[0]?.id || ok(await sb.rpc('create_invoice_from_order', { p_order_id: r.id }));
+      done(); return openDocument('invoices', id);
+    }],
+    ['Livraison', (r, done) => dialog(`Réception ${esc(r.number)}`,
+      select('Mode', 'mode', [['delivery', 'Livraison (payante)'], ['pickup', 'Retrait en boutique']]) + field('Frais de livraison (FCFA)', 'fee', 'number', 'min="0" step="1"'),
+      async v => {
+        const fee = v.mode === 'delivery' ? Math.round(+v.fee || 0) : 0;
+        if (v.mode === 'delivery' && fee <= 0) throw userErr('La livraison est payante : indiquez un montant.');
+        ok(await sb.from('orders').update({ delivery_mode: v.mode, delivery_fee: fee }).eq('id', r.id));
+        ok(await sb.from('deliveries').update({ fee }).eq('order_id', r.id));
+      }, done)]
   ],
   payments: [
     ['Valider le paiement', (r, done) => dialog('Vérifier le paiement',
@@ -360,7 +375,7 @@ const SET = {
     v => saveSetting('company', { ...(r.value || {}), name: v.name.trim(), slogan: v.slogan.trim(), phones: list(v.phones), whatsapp: v.whatsapp.trim(), email: v.email.trim(), address: v.address.trim(), rccm: v.rccm.trim(), nif: v.nif.trim(), activities: list(v.activities) }), done),
   currency: (r, done) => editDialog('Devise', field('Devise affichée avec les prix', 'currency', 'text', 'required maxlength="10"'), { currency: typeof r.value === 'string' ? r.value : 'FCFA' },
     v => saveSetting('currency', v.currency.trim().toUpperCase()), done),
-  delivery_fee: (r, done) => editDialog('Frais de livraison', field('Montant (FCFA, 0 = gratuite)', 'amount', 'number', 'required min="0" step="1" inputmode="numeric"'), { amount: r.value?.amount ?? 0 },
+  delivery_fee: (r, done) => editDialog('Frais de livraison', field('Montant (FCFA, 0 = fixés à chaque commande)', 'amount', 'number', 'required min="0" step="1" inputmode="numeric"'), { amount: r.value?.amount ?? 0 },
     v => saveSetting('delivery_fee', { ...(r.value || {}), amount: Math.round(+v.amount) }), done),
   payment_methods: (r, done) => editDialog('Modes de paiement',
     '<label>Un mode par ligne : identifiant ; libellé ; actif ou inactif<textarea name="lines" rows="6" required placeholder="cash ; Espèces ; actif"></textarea></label><p class="hint">« cash » (Espèces) est toujours conservé. Identifiant : lettres minuscules, chiffres et _.</p>',
@@ -439,3 +454,14 @@ ROW.admins = [
     if (!await confirmBox('Retirer ' + (r.full_name || r.email || 'ce membre') + ' de l’équipe ? Le compte est conservé : la personne redevient simple cliente.')) return;
     ok(await sb.rpc('remove_staff', { p_user: r.user_id })); toast('Membre retiré de l’équipe.'); done(); }]
 ];
+
+// Suppression définitive ; un élément déjà utilisé est seulement retiré de la vente (l'historique reste intact).
+export async function removeItem(table, column, row, done) {
+  if (!await confirmBox(`Supprimer « ${row.name} » ?`)) return;
+  const used = await sb.from('order_items').select('id', { count: 'exact', head: true }).eq(column, row.id);
+  let r = used.count ? { error: true } : await sb.from(table).delete().eq('id', row.id).select('id');
+  if (r.error) { ok(await sb.from(table).update({ active: false }).eq('id', row.id)); toast('Déjà utilisé : retiré de la vente.'); }
+  else toast(r.data.length ? 'Supprimé.' : 'Suppression refusée : droits insuffisants.');
+  done();
+}
+(ROW.services ||= []).push(['Supprimer', (r, done) => removeItem('services', 'service_id', r, done)]);

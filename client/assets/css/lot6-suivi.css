@@ -1,0 +1,93 @@
+/* Réalisations : texte sous la photo, toujours lisible */
+#view .work-grid-pro .work-card-pro[data-work],#view .work-grid-pro .work-card-pro{background:var(--card,Canvas);align-self:start}
+#view .work-grid-pro .work-open{display:flex;flex-direction:column;width:100%;text-align:left;padding:0}
+#view .work-grid-pro .work-image{display:block;position:relative;width:100%;overflow:hidden}
+#view .work-grid-pro .work-info{position:static;background:none;padding:10px 12px 12px;gap:4px}
+#view .work-grid-pro .work-info .eyebrow{font-size:11px;letter-spacing:0;text-transform:none;color:var(--mut)}
+#view .work-grid-pro .work-card-pro .work-info>b{color:inherit;font-size:14px;line-height:1.3;overflow-wrap:anywhere}
+#view .work-grid-pro .work-description{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12px;line-height:1.45;color:var(--mut)}
+@media (max-width:599px){#view .work-grid-pro{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
+
+/* Suivi : une carte se lit de haut en bas */
+.trk-card.trk-v2{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:16px}
+.trk-v2 .trk-message{margin:0;font-size:14px;line-height:1.45;font-weight:600}
+.trk-v2 .ord-progress{margin:0}
+.trk-v2 .ord-progress small{font-size:11px;line-height:1.25}
+.trk-v2 .trk-amounts{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:8px;padding-top:12px;border-top:1px solid var(--line)}
+.trk-amounts small{display:block;font-size:12px;color:var(--mut)}
+.trk-amounts strong{font-size:18px;white-space:nowrap}
+.trk-due,.trk-paid{font-size:12px;font-weight:700;padding:5px 10px;border-radius:99px;border:1px solid var(--gold);white-space:nowrap}
+.trk-paid{border-color:#2e8b57;color:#2e8b57}
+.trk-v2 .trk-go{width:100%;height:44px;justify-content:center;font-size:14px}
+.trk-v2 .trk-ago{font-size:11px;color:var(--mut);text-align:center}
+.ord-history-box summary{cursor:pointer;font-weight:700;padding:4px 0}
+
+/* Suivi 2027 : grand statut, barre segmentée, carte sombre pour les commandes en cours */
+.trk-head h1{font-size:30px;letter-spacing:-.03em}
+.trk-switch{border-radius:99px;padding:4px;background:color-mix(in srgb,var(--line) 60%,transparent)}
+.trk-switch button{border-radius:99px;min-height:42px}
+.trk-switch button[aria-selected="true"]{background:var(--night);color:var(--ivory)}
+.trk-card{border-radius:28px!important;border:1px solid var(--line);box-shadow:0 14px 34px -22px rgba(16,29,53,.45)}
+.trk-card.trk-v2{padding:20px;gap:16px}
+.trk-now h3{margin:0 0 4px;font-size:26px;line-height:1.1;letter-spacing:-.025em}
+.trk-v2 .trk-message{font-weight:400;opacity:.78}
+.trk-v2 .trk-ico{margin-left:auto;width:44px;height:44px;border-radius:50%;display:grid;place-items:center}
+.trk-v2 .trk-go{height:50px;border-radius:99px;background:var(--gold);color:#101d35}
+/* en cours */
+.trk-v2:is(.st-pending,.st-confirmed,.st-in_production,.st-ready,.st-shipping){background:radial-gradient(120% 80% at 100% 0,#2c4a7c,#101d35 65%);border-color:transparent;color:#f7f5f0}
+.trk-v2:is(.st-pending,.st-confirmed,.st-in_production,.st-ready,.st-shipping) :is(h3,p,b,strong,small){color:#f7f5f0}
+.trk-v2:is(.st-pending,.st-confirmed,.st-in_production,.st-ready,.st-shipping) .trk-ico{background:rgba(255,255,255,.1);color:#ecd197}
+.trk-v2:is(.st-pending,.st-confirmed,.st-in_production,.st-ready,.st-shipping) .trk-amounts{border-color:rgba(255,255,255,.14)}
+.trk-v2 .trk-due{color:inherit}
+.ord-summary.trk-stats{gap:8px;background:none;border:0;box-shadow:none;padding:0}
+.ord-summary.trk-stats>div{border:1px solid var(--line);border-radius:20px;padding:12px}
+
+/* Toute la carte ouvre la fenêtre de détails */
+.trk-v2{cursor:pointer}
+.trk-v2:active{transform:scale(.985)}
+dialog.od-sheet.ord-detail-sheet{width:100%;max-width:640px;height:94dvh;max-height:94dvh;margin:auto auto 0;border-radius:28px 28px 0 0;overflow-y:auto}
+
+/* Barre d'étapes (classes propres : aucun ancien style ne s'applique) */
+.stp{display:grid;gap:8px}
+.stp-bar{display:flex;gap:5px}
+.stp-bar i{flex:1;height:7px;border-radius:99px;background:color-mix(in srgb,var(--mut) 30%,transparent)}
+.stp-bar i.on{background:var(--gold)}
+.stp-bar i.now{background:linear-gradient(90deg,var(--gold) 55%,color-mix(in srgb,var(--gold) 30%,transparent) 55%)}
+.stp-text{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;font-size:12px;opacity:.82}
+/* Carte plus courte, sans liseré latéral */
+.trk-card.trk-v2{border-left-width:1px!important;padding:18px;gap:12px}
+.trk-card.trk-v2::before{display:none!important}
+.trk-now h3{font-size:22px;margin:0}
+.trk-v2 .trk-go{height:44px}
+
+/* Suivi en liste, fond clair */
+.ord-list:has(.trk-row){display:block;background:var(--surface,var(--card,#fff));border:1px solid var(--line);border-radius:22px;overflow:hidden}
+:root[data-theme="dark"] .ord-list:has(.trk-row){background:var(--surface,var(--card,#16223a))}
+.trk-row{display:flex;align-items:center;gap:12px;width:100%;padding:14px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);text-align:left;cursor:pointer}
+.trk-row:last-child{border-bottom:0}
+.trk-row:active{background:color-mix(in srgb,var(--gold) 14%,transparent)}
+.trk-row-ico{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--gold) 18%,transparent)}
+.trk-row-ico svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8}
+.trk-row-main,.trk-row-side{display:grid;gap:2px}
+.trk-row-main{flex:1;min-width:0}
+.trk-row-main b{font-size:15px;line-height:1.25}
+.trk-row small{font-size:12px;color:var(--mut)}
+.trk-row-side{flex:none;justify-items:end;gap:5px}
+.trk-row-side strong{font-size:14px;white-space:nowrap}
+.trk-row .trk-due,.trk-row .trk-paid{font-size:11px;padding:2px 8px;color:var(--ink)}
+.trk-row .trk-paid{color:#2e8b57}
+.st-cancelled .trk-row-ico{color:#be123c;background:color-mix(in srgb,#be123c 12%,transparent)}
+.st-delivered .trk-row-ico{color:#2e8b57;background:color-mix(in srgb,#2e8b57 14%,transparent)}
+
+/* Finition : lignes séparées, hiérarchie plus nette */
+.ord-list:has(.trk-row),:root[data-theme="dark"] .ord-list:has(.trk-row){display:grid;gap:10px;background:none;border:0;border-radius:0;overflow:visible}
+.ord-list .trk-row,.ord-list .trk-row:last-child{flex-wrap:wrap;background:var(--card,#fff);border:1px solid var(--line);border-radius:20px;box-shadow:0 8px 20px -16px rgba(16,29,53,.4)}
+.ord-list .trk-row:active{transform:scale(.985)}
+.trk-row-step{flex-basis:100%}
+.trk-row-step .stp{gap:6px}
+.trk-row-step .stp-bar i{height:5px}
+.trk-row-step .stp-text{font-size:11px;color:var(--mut)}
+.ord-list-head h2{font-size:18px}
+.ord-summary.trk-stats>div{background:var(--card,#fff)}
+.ord-summary.trk-stats>div.due{background:#101d35;border-color:#101d35}
+.ord-summary.trk-stats>div.due :is(span,b){color:#f7f5f0}

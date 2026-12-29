@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Coupe la vibration d'appui long et l'étirement de fin de défilement (à lancer après `cap add android`)."""
 import pathlib, re
-f = next(pathlib.Path('android/app/src/main/java').rglob('MainActivity.java'))
+f = next(pathlib.Path('android/app/src/main/java').rglob('MainActivity.java'), None)
+if f is None:  # compilation iOS : aucun projet Android à corriger
+    print('Pas de projet Android : correctif WebView ignoré.')
+    raise SystemExit(0)
 pkg = re.search(r'package\s+([\w.]+);', f.read_text()).group(1)
 f.write_text(f"""package {pkg};
 

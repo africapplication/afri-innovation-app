@@ -11,7 +11,7 @@ import { errMsg, userErr } from '../auth.js';
 import { fcfa, num } from '../fmt.js';
 import { publicUrl, compressImage, explainUploadError } from '../images.js';
 import { SUPABASE_URL, SUPABASE_KEY } from '../env.js';
-import { ROW, NEW } from '../actions.js';
+import { ROW, NEW, removeItem } from '../actions.js';
 import { confirmBox } from '../dialogs.js';
 
 const BUCKET = 'public-media', MAX_PHOTOS = 8;
@@ -87,7 +87,7 @@ const card = (r, canW) => {
       <p class="pp-price"><b>${fcfa(price)}</b>${promo ? `<s>${fcfa(r.sale_price)}</s>` : ''}</p>
       <small class="pp-meta ${!r.track_stock ? 'free' : Number(r.stock_qty) <= 0 ? 'out' : Number(r.stock_qty) <= Number(r.low_stock_threshold || 0) ? 'low' : 'ok'}">${r.track_stock ? 'Stock : ' + num(r.stock_qty) + unitOf(r) : 'Stock non suivi'}</small>
       <p class="pp-state">${esc(st.d)}</p>
-      ${canW ? `<div class="pp-acts"><a class="pe-btn" href="#/products/${esc(r.id)}">Modifier</a><button type="button" class="pe-btn ${r.active ? '' : 'pri'}" data-toggle="${esc(r.id)}">${r.active ? 'Dépublier' : 'Publier'}</button><button type="button" class="pe-btn" data-variants="${esc(r.id)}">Variantes</button></div>` : ''}
+      ${canW ? `<div class="pp-acts"><a class="pe-btn" href="#/products/${esc(r.id)}">Modifier</a><button type="button" class="pe-btn ${r.active ? '' : 'pri'}" data-toggle="${esc(r.id)}">${r.active ? 'Dépublier' : 'Publier'}</button><button type="button" class="pe-btn" data-variants="${esc(r.id)}">Variantes</button>${can('products', 'delete') ? `<button type="button" class="pe-btn" data-del="${esc(r.id)}">Supprimer</button>` : ''}</div>` : ''}
     </div></article>`;
 };
 const listShell = () => `<section class="mg-head"><div><h1 class="t">Produits</h1></div></section>
@@ -116,6 +116,8 @@ async function mountList() {
   // « Nouveau produit » s'ouvre en fenêtre (feuille du bas), comme Nouveau service / Nouvelle réalisation ; la modification d'un produit garde la page dédiée.
   const pn = document.getElementById('pp-new'); if (pn) pn.onclick = () => NEW.products[1](load);
   grid.onclick = async e => {
+    const del = e.target.closest('[data-del]');
+    if (del) { const r = rows.find(x => x.id === del.dataset.del); if (r) removeItem('products', 'product_id', r, load).catch(x => alert(errMsg(x))); return; }
     const t = e.target.closest('[data-toggle]'), v = e.target.closest('[data-variants]');
     if (v) { const r = rows.find(x => x.id === v.dataset.variants); if (r) ROW.products[1][1](r, load); return; }
     if (!t) return;

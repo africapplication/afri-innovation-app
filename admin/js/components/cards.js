@@ -63,7 +63,7 @@ export function settingSummary(r) {
   switch (r.key) {
     case 'company': return [v?.name, (v?.phones || []).join(' · '), v?.email].filter(Boolean).join(' · ') || 'Non renseigné';
     case 'currency': return typeof v === 'string' ? v : 'Non renseignée';
-    case 'delivery_fee': return v?.amount ? fcfa(v.amount) : 'Gratuite (0 FCFA)';
+    case 'delivery_fee': return v?.amount ? fcfa(v.amount) : 'Fixés commande par commande';
     case 'payment_methods': return Array.isArray(v) && v.length ? v.map(m => `${m.label || m.id}${m.enabled === false ? ' (désactivé)' : ''}`).join(' · ') : 'Aucun mode défini';
     case 'checkout_options': return [v?.delivery_enabled === false ? 'Livraison désactivée' : 'Livraison active', v?.pickup_enabled === false ? 'Retrait désactivé' : (v?.pickup_label || 'Retrait en boutique')].join(' · ');
     case 'mobile_payment_instructions': return [v?.merchant_name, v?.phone].filter(Boolean).join(' · ') || 'Non renseigné';

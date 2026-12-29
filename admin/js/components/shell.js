@@ -28,7 +28,7 @@ export function renderShell() {
   sh.innerHTML = `<div class="pl-head"><div><b>Navigation</b><small>${esc(state.email || '')}${ROLE[state.role] ? ' · ' + esc(ROLE[state.role]) : ''}</small></div><button type="button" class="pl-x" aria-label="Fermer le menu">${icon('close')}</button></div>
     <div class="pl-body">${grp.map(([t, items, k]) => { const c = Math.min(items.length, 4);
       return `<div class="pl-g" data-sec="${PL_SEC[k] || 'g' + k}" style="--n:${c}"><em>${esc(c < 2 ? (GSHORT[t] || t) : t)}</em>${items.map(([r, l]) => `<a class="pl-t" href="#/${r}" data-r="${r}" style="--i:${n++}">${mico(r)}<span>${esc(SHORT[r] || l)}</span></a>`).join('')}</div>`; }).join('')}</div>
-    <div class="pl-foot"><button type="button" class="pl-b" data-act="guide">${mico('guide')}<span>Guide</span></button><button type="button" class="pl-b" data-act="theme" role="switch" aria-checked="false"><i></i><span></span></button><button type="button" class="pl-b out" data-act="out" aria-label="Se déconnecter">${mico('logout')}<span>Quitter</span></button></div><small class="pl-copyright">Version 1.0.0 · © 2026 AFRIC INNOVATION. Tous droits réservés.</small>`;
+    <div class="pl-foot"><button type="button" class="pl-b" data-delaccount><span>Supprimer mon compte</span></button><button type="button" class="pl-b" data-act="guide">${mico('guide')}<span>Guide</span></button><button type="button" class="pl-b" data-act="theme" role="switch" aria-checked="false"><i></i><span></span></button><button type="button" class="pl-b out" data-act="out" aria-label="Se déconnecter">${mico('logout')}<span>Quitter</span></button></div><small class="pl-copyright">Version 1.0.0 · © 2026 AFRIC INNOVATION. Tous droits réservés.</small>`;
   document.body.append(scrim, sh);
   const more = document.getElementById('more'), thb = sh.querySelector('[data-act="theme"]'), outb = sh.querySelector('.out');
   const route = () => location.hash.replace(/^#\/?/, '').split('/')[0] || 'dashboard';
@@ -108,3 +108,11 @@ export function initSearch() {
     else if (e.key === 'Escape') close();
   });
 }
+
+document.addEventListener('click', async e => {
+  if (!e.target.closest('[data-delaccount]')) return;
+  if (prompt('Action irréversible. Saisissez SUPPRIMER :') !== 'SUPPRIMER') return;
+  const { error } = await sb.rpc('delete_my_account');
+  if (error) return alert(error.message);
+  await signOut().catch(() => {}); location.reload();
+});

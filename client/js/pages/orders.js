@@ -67,7 +67,11 @@ const TRK_ICON = {
 };
 const QSTEPS = ['requested','validated','converted'];
 const QSTEP_LABELS = ['Demande','Chiffré','Commande'];
-const stepper = (labels, cur, done, closedNote) => `<ol class="ord-progress" style="--n:${labels.length};--p:${cur < 0 ? 0 : Math.min(cur, labels.length - 1) / (labels.length - 1)}" aria-label="${esc(closedNote)}">${labels.map((l,i)=>`<li class="${i <= cur ? 'done' : ''}${i === cur && !done ? ' current' : ''}"><span>${i < cur || (i === cur && done) ? '✓' : i+1}</span><small>${l}</small></li>`).join('')}</ol>`;
+const stepper = (labels, cur, done, closedNote) => {
+  const i = Math.max(0, Math.min(cur, labels.length - 1));
+  const next = done ? '' : labels[cur < 0 ? 0 : i + 1];
+  return `<div class="stp" role="img" aria-label="${esc(closedNote)} : ${esc(labels[i])}, étape ${i + 1} sur ${labels.length}"><div class="stp-bar">${labels.map((l, n) => `<i class="${n < cur || (done && n === cur) ? 'on' : n === cur ? 'now' : ''}"></i>`).join('')}</div><div class="stp-text"><span>Étape ${i + 1} sur ${labels.length}</span><span>${next ? `Ensuite : ${esc(next)}` : 'Terminé'}</span></div></div>`;
+};
 const progress = o => {
   const status = o.status;
   if (status === 'cancelled') return `<div class="trk-closed">Commande annulée</div>`;
@@ -75,14 +79,15 @@ const progress = o => {
   return stepper(['Confirmée','Préparation','Prête','Livrée'], status === 'pending' ? -1 : STEPS.indexOf(status), status === 'delivered', 'Progression de la commande');
 };
 const card = r => {
-  const paid = Number(r.amount_paid || 0), total = Number(r.total || 0), pct = total > 0 ? Math.min(100, Math.round(paid / total * 100)) : 0;
-  const payTxt = total > 0 && paid >= total ? 'Payée en totalité' : `Payé ${money(paid)} · Reste ${money(r.balance_due)}`;
-  return `<article class="trk-card st-${esc(r.status)}" data-order="${esc(r.id)}">
-  <header class="trk-top"><span class="trk-ico" aria-hidden="true">${TRK_ICON[r.status] || TRK_ICON.pending}</span><div class="trk-id"><b>${esc(r.number)}</b><small>${esc(dateShort(r.created_at))}</small></div>${badge(r.status, r)}</header>
-  ${progress(r)}
-  <p class="trk-note"><span>${esc(helpFor(r) || 'Consultez le détail de votre commande.')}</span>${r.updated_at ? `<small class="trk-ago">Mis à jour ${esc(ago(r.updated_at))}</small>` : ''}</p>
-  <footer class="trk-foot"><div class="trk-money"><small>Total</small><strong>${money(r.total)}</strong></div><button type="button" class="trk-go" data-detail="${esc(r.id)}" aria-label="Voir le suivi de ${esc(r.number)}">Suivre <span>→</span></button>${r.status === 'cancelled' ? '' : `<div class="trk-pay"><div class="trk-pay-bar"><i style="width:${pct}%"></i></div><small>${payTxt}</small></div>`}</footer>
-</article>`;
+  const total = Number(r.total || 0), due = Math.max(0, Number(r.balance_due ?? (total - Number(r.amount_paid || 0))));
+  const pay = r.status === 'cancelled' || total <= 0 ? '' : due <= 0 ? '<small class="trk-paid">Payée</small>' : `<small class="trk-due">Reste ${money(due)}</small>`;
+  const label = isShop(r) ? statusLabel(r, r.status, ST) : SHORT[r.status] || ST[r.status] || r.status;
+  return `<button type="button" class="trk-row st-${esc(r.status)}" data-order="${esc(r.id)}">
+  <span class="trk-row-ico" aria-hidden="true">${TRK_ICON[r.status] || TRK_ICON.pending}</span>
+  <span class="trk-row-main"><b>${esc(label)}</b><small>${esc(r.number)} · ${esc(dateShort(r.created_at))}</small></span>
+  <span class="trk-row-side"><strong>${money(total)}</strong>${pay}</span>
+  ${isActive(r) ? `<span class="trk-row-step">${progress(r)}</span>` : ''}
+</button>`;
 };
 let trkView = 'orders', ch = null, timer, cur = null, lastOrders = [], allOrders = [], activeFilter = 'all', searchText = '', allQuotes = [], quoteFilter = 'all', quoteText = '';
 const stop = () => { clearTimeout(timer); if (ch) { sb.removeChannel(ch); ch = null; } };
@@ -189,13 +194,16 @@ function paintList() {
   ${stats}
   ${allOrders.length > 4 || searchText ? searchBar({id:'ord-search',placeholder:'Rechercher une commande…',label:'Rechercher par numéro de commande',value:searchText}) : ''}
   <div class="ord-tabs" role="tablist" aria-label="Filtrer les commandes">${tabs.map(([k,l])=>`<button type="button" role="tab" aria-selected="${activeFilter===k}" data-filter="${k}">${l}<small>${counts[k]}</small></button>`).join('')}</div>
-  <div class="ord-list-head"><h2>${activeFilter==='all'?'Historique des commandes':activeFilter==='active'?'Commandes en cours':activeFilter==='delivered'?'Commandes terminées':'Commandes annulées'}</h2><small>${items.length} résultat(s)</small></div>
-  <div class="ord-list">${items.length ? items.map(card).join('') : `<div class="ord-empty"><span>⌑</span><b>Aucune commande trouvée</b><p>${searchText?'Essayez un autre numéro ou effacez la recherche.':'Vos commandes apparaîtront ici dès votre premier achat.'}</p>${!allOrders.length?'<a href="#/shop">Découvrir la boutique →</a>':''}</div>`}</div>`;
+  ${items.length ? (activeFilter === 'all'
+    ? [['En cours', items.filter(isActive)], ['Historique', items.filter(o => !isActive(o))]]
+    : [[tabs.find(x => x[0] === activeFilter)[1], items]]
+  ).filter(g => g[1].length).map(([title, list]) => `<div class="ord-list-head"><h2>${title}</h2><small>${list.length}</small></div><div class="ord-list">${list.map(card).join('')}</div>`).join('')
+  : `<div class="ord-empty"><b>Aucune commande trouvée</b><p>${searchText?'Essayez un autre numéro ou effacez la recherche.':'Vos commandes apparaîtront ici dès votre premier achat.'}</p>${!allOrders.length?'<a href="#/shop">Découvrir la boutique →</a>':''}</div>`}`;
   bindSwitch(el);
   const input = el.querySelector('#ord-search');
   input?.addEventListener('input',e=>{searchText=e.target.value;const pos=e.target.selectionStart;paintList();const next=document.getElementById('ord-search');next?.focus();next?.setSelectionRange(pos,pos);});
   el.querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click',()=>{activeFilter=b.dataset.filter;paintList();}));
-  el.onclick = e => { const b=e.target.closest('[data-detail]'); if(b) showDetail(allOrders.find(x=>x.id===b.dataset.detail)); };
+  el.onclick = e => { const b=e.target.closest('[data-order]'); if(b) showDetail(allOrders.find(x=>String(x.id)===b.dataset.order)); };
 }
 function showDetail(order) {
   if (!order) return;
@@ -243,10 +251,12 @@ async function fillDetail(c) {
     body.innerHTML=`<section class="ord-detail-hero"><div class="ord-detail-ref"><small>COMMANDE</small><b>${esc(order.number)}</b>${badge(order.status,order)}</div><strong>${money(order.total)}</strong><small>Passée le ${esc(dateShort(order.created_at))}${order.updated_at ? ` · mise à jour ${esc(ago(order.updated_at))}` : ''}</small><p>${esc(helpFor(order)||'Suivez la progression de votre commande.')}</p></section>
     <section class="ord-detail-section"><h3><span>◉</span> Suivi de votre commande</h3>${cancelled?'<p class="ord-cancel-note">Cette commande a été annulée. Contactez notre équipe si vous avez besoin d’assistance.</p>':`<ol class="ord-timeline">${stages}</ol>`}${delivery?.status?`<div class="ord-delivery-note"><b>Livraison : ${esc(({to_prepare:'À préparer',in_transit:'En cours de livraison',delivered:'Livrée',failed:'Incident'})[delivery.status]||delivery.status)}</b>${delivery.courier_name?`<small>Livreur : ${esc(delivery.courier_name)}</small>`:''}${delivery.address?`<small>Adresse : ${esc(delivery.address)}</small>`:''}${delivery.scheduled_at?`<small>Prévue le : ${esc(dateShort(delivery.scheduled_at))}</small>`:''}</div>`:''}</section>
     <section class="ord-detail-section"><h3><span>▣</span> Articles commandés <small>${lines.length}</small></h3>${lines.length?lines.map(x=>`<div class="ord-line"><div class="ord-line-icon">▣</div><div><b>${esc(x.label)}</b><small>Quantité : ${Number(x.quantity)} · ${money(x.unit_price)} / unité</small>${x.note?`<small>${esc(x.note)}</small>`:''}</div><strong>${money(x.line_total)}</strong></div>`).join(''):'<p class="sub">Aucun article renseigné.</p>'}</section>
-    <section class="ord-detail-section"><h3><span>▤</span> Récapitulatif</h3><div class="ord-total-row"><span>Sous-total</span><b>${money(order.subtotal ?? order.total)}</b></div>${order.discount?`<div class="ord-total-row"><span>Remise</span><b>− ${money(order.discount)}</b></div>`:''}<div class="ord-total-row"><span>Livraison</span><b>${Number(order.delivery_fee||0)?money(order.delivery_fee):'Offerte'}</b></div><div class="ord-total-row grand"><span>Total</span><b>${money(order.total)}</b></div><div class="ord-payment"><span>Déjà payé</span><b>${money(paid)}</b><span>Reste à payer</span><b>${money(due)}</b></div></section>
-    <section class="ord-detail-section"><h3><span>◷</span> Historique</h3>${historyRows.length?`<ol class="ord-history">${historyRows.map(x=>`<li><b>${esc(statusLabel(order,x.to_status,ST))}</b><small>${esc(dateShort(x.created_at))}</small></li>`).reverse().join('')}</ol>`:'<p class="sub">L’historique détaillé sera disponible dès la première mise à jour.</p>'}</section>
+    <section class="ord-detail-section"><h3><span>▤</span> Récapitulatif</h3><div class="ord-total-row"><span>Sous-total</span><b>${money(order.subtotal ?? order.total)}</b></div>${order.discount?`<div class="ord-total-row"><span>Remise</span><b>− ${money(order.discount)}</b></div>`:''}<div class="ord-total-row"><span>Livraison</span><b>${Number(order.delivery_fee||0)?money(order.delivery_fee):order.delivery_mode==='delivery'?'À fixer':'—'}</b></div><div class="ord-total-row grand"><span>Total</span><b>${money(order.total)}</b></div><div class="ord-payment"><span>Déjà payé</span><b>${money(paid)}</b><span>Reste à payer</span><b>${money(due)}</b></div></section>
+    <div id="pay-box"></div>
+    <details class="ord-detail-section ord-history-box" open><summary>Historique des mises à jour</summary>${historyRows.length?`<ol class="ord-history">${historyRows.map(x=>`<li><b>${esc(statusLabel(order,x.to_status,ST))}</b><small>${esc(dateShort(x.created_at))}</small></li>`).reverse().join('')}</ol>`:'<p class="sub">L’historique détaillé sera disponible dès la première mise à jour.</p>'}</details>
     ${order.notes?`<section class="ord-detail-section"><h3>Note de commande</h3><p>${esc(order.notes)}</p></section>`:''}
     <div class="ord-detail-actions"><button type="button" data-print>Imprimer le récapitulatif</button><a href="https://wa.me/22790745158?text=${encodeURIComponent('Bonjour, je souhaite des nouvelles de ma commande ' + order.number)}" target="_blank" rel="noopener">Demander des nouvelles</a></div>`;
+    paymentBox(body.querySelector('#pay-box'), order, paid).catch(e => console.warn(e));
     body.querySelector('[data-print]')?.addEventListener('click',async ev=>{
       const b=ev.currentTarget; b.disabled=true;
       try { await printOrder({order,lines,delivery,paid,due,money,dateShort,statusLabel:statusLabel(order,order.status,ST),history:historyRows.map(x=>({label:statusLabel(order,x.to_status,ST),at:dateShort(x.created_at)}))}); }
@@ -254,6 +264,38 @@ async function fillDetail(c) {
       b.disabled=false;
     });
   } catch(err) { body.innerHTML=`<p class="sub">${esc(errMsg(err))}</p>`; }
+}
+// Acompte, reste à payer et déclaration d'un paiement mobile (validé ensuite par la boutique).
+async function paymentBox(box, o, paid) {
+  if (!box || o.status === 'cancelled' || o.total <= paid) return;
+  const [ord, pays, sets] = await Promise.all([
+    q(sb.from('orders').select('circuit,delivery_mode,delivery_fee').eq('id', o.id).single()),
+    q(sb.from('payments').select('amount,status').eq('order_id', o.id)),
+    q(sb.from('settings').select('key,value').in('key', ['payment_methods', 'mobile_payment_instructions']))
+  ]);
+  const cfg = Object.fromEntries(sets.map(x => [x.key, x.value]));
+  const methods = (cfg.payment_methods || []).filter(m => m.id && m.id !== 'cash' && m.enabled !== false);
+  const due = o.total - paid;
+  const waiting = pays.find(p => p.status === 'pending');
+  const info = cfg.mobile_payment_instructions || {};
+  const noFee = ord.delivery_mode === 'delivery' && !ord.delivery_fee;
+  box.innerHTML = `<section class="ord-detail-section"><h3>Paiement</h3>
+    <div class="ord-total-row"><span>Déjà payé</span><b>${money(paid)}</b></div>
+    <div class="ord-total-row grand"><span>À payer maintenant</span><b>${money(due)}</b></div>
+    ${waiting ? `<p>Paiement de ${money(waiting.amount)} en cours de vérification.</p>`
+    : noFee ? '<p>Les frais de livraison seront fixés par la boutique avant le paiement.</p>'
+    : !methods.length ? '<p>Réglez en espèces à la boutique.</p>'
+    : `<form class="fm"><p>${esc([info.phone, info.instructions].filter(Boolean).join(' · '))}</p>
+      <label>Moyen<select name="method">${methods.map(m => `<option value="${esc(m.id)}">${esc(m.label || m.id)}</option>`).join('')}</select></label>
+      <label>Référence de la transaction<input name="ref" required minlength="4" maxlength="120"></label>
+      <p role="alert"></p><button class="pill n" type="submit">J’ai payé ${money(due)}</button></form>`}</section>`;
+  box.querySelector('form')?.addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = e.currentTarget, b = f.querySelector('button'); b.disabled = true;
+    const { error } = await sb.rpc('declare_payment', { p_order_id: o.id, p_method: f.elements.method.value, p_reference: f.elements.ref.value.trim() });
+    if (error) { f.querySelector('[role=alert]').textContent = errMsg(error); b.disabled = false; return; }
+    f.innerHTML = '<p>Paiement déclaré. La boutique va le vérifier.</p>';
+  });
 }
 export default () => '<div id="d" aria-live="polite"></div>';
 export async function mount() {

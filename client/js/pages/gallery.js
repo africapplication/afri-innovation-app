@@ -19,8 +19,8 @@ const card = (a, i) => {
   return `<article class="work-card work-card-pro${a.is_featured&&i===0?' work-wide':''}" id="work-${esc(a.id)}">
     <button type="button" class="work-open" data-work-open="${esc(a.id)}" aria-label="Voir ${esc(a.title)}">
       <span class="work-image">${src?`<img src="${esc(src)}" alt="" loading="lazy">`:'<span class="work-placeholder">AFRIC INNOVATION</span>'}
-      ${a.is_featured?'<span class="work-featured">À la une</span>':''}${pics.length>1?`<span class="work-photo-count">${pics.length} photos</span>`:''}
-      <span class="work-info">${a.category?`<span class="eyebrow">${esc(a.category)}</span>`:''}<b>${esc(a.title)}</b>${a.description?`<span class="work-description" style="display:none">${esc(a.description)}</span>`:''}</span></span>
+      ${a.is_featured?'<span class="work-featured">À la une</span>':''}${pics.length>1?`<span class="work-photo-count">${pics.length} photos</span>`:''}</span>
+      <span class="work-info">${a.category&&a.category!=='Autres'?`<span class="eyebrow">${esc(a.category)}</span>`:''}<b>${esc(a.title)}</b>${a.description?`<span class="work-description">${esc(a.description)}</span>`:''}</span>
     </button>
   </article>`;
 };
