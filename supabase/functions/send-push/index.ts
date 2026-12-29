@@ -40,7 +40,7 @@ function catOf(n: { kind?: string; title?: string; link?: string }): string {
 }
 
 Deno.serve(async (req) => {
-  if (SECRET && req.headers.get('x-webhook-secret') !== SECRET) return new Response('forbidden', { status: 403 });
+  if (!SECRET || req.headers.get('x-webhook-secret') !== SECRET) return new Response('forbidden', { status: 403 });
   const body = await req.json().catch(() => null);
   const n = body?.record;
   if (body?.type !== 'INSERT' || !n?.title) return new Response('ignored');

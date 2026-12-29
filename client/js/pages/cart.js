@@ -42,14 +42,12 @@ export async function mount() {
       const opts = cfg.checkout_options || {};
       form.elements.mode.querySelector('option[value="delivery"]').disabled = opts.delivery_enabled === false;
       form.elements.mode.querySelector('option[value="pickup"]').disabled = opts.pickup_enabled === false;
-      paymentSelect.querySelector('option[value="cash_on_delivery"]').disabled = form.elements.mode.value === 'pickup';
-      paymentSelect.querySelector('option[value="cash_pickup"]').disabled = form.elements.mode.value === 'delivery';
       mobileMethods = Array.isArray(cfg.payment_methods) ? cfg.payment_methods.filter(x => x && x.id && x.id !== 'cash' && x.enabled !== false) : [];
       const old = paymentSelect.value;
-      paymentSelect.innerHTML = '<option value="cash_on_delivery">Paiement à la réception</option><option value="cash_pickup">Paiement au retrait en boutique</option>' +
+      paymentSelect.innerHTML = '<option value="cash_pickup">Paiement en espèces à la boutique</option>' +
         mobileMethods.map(x => `<option value="${esc(x.id)}">${esc(x.label || x.id)}</option>`).join('');
       paymentSelect.value = mobileMethods.some(x => x.id === old) ? old :
-        (form.elements.mode.value === 'pickup' ? 'cash_pickup' : 'cash_on_delivery');
+        'cash_pickup';
       mobileInfo.dataset.info = JSON.stringify(cfg.mobile_payment_instructions || {});
       refreshPaymentInfo();
     } catch (e) { console.warn('Configuration paiement indisponible',e); }
@@ -73,11 +71,6 @@ export async function mount() {
   const erMsg = message => { const er = form.querySelector('.er'); er.textContent = message; er.hidden = false; };
   form.elements.mode.addEventListener('change', () => {
     loadAddresses();
-    paymentSelect.querySelector('option[value="cash_on_delivery"]').disabled = form.elements.mode.value === 'pickup';
-    paymentSelect.querySelector('option[value="cash_pickup"]').disabled = form.elements.mode.value === 'delivery';
-    if (paymentSelect.value === 'cash_on_delivery' || paymentSelect.value === 'cash_pickup') {
-      paymentSelect.value = form.elements.mode.value === 'pickup' ? 'cash_pickup' : 'cash_on_delivery';
-    }
   });
   const render = () => {
     const rows = getCart();
@@ -85,7 +78,7 @@ export async function mount() {
     list.innerHTML = '<div class="list">' + rows.map(x => `<div class="it"><div style="flex:1;min-width:0"><b>${esc(x.name)}</b><small>${x.price == null ? 'Sur devis' : fcfa(x.price*x.quantity)}</small>${x.note ? `<small class="cart-item-note">${esc(x.note)}</small>` : ''}<div class="row" style="margin-top:8px"><button class="pill n" type="button" data-dec="${escAttr(x.type)}|${escAttr(x.id)}|${escAttr(x.variant_id || '')}" aria-label="Diminuer">−</button><b>${x.quantity}</b><button class="pill n" type="button" data-inc="${escAttr(x.type)}|${escAttr(x.id)}|${escAttr(x.variant_id || '')}" aria-label="Augmenter">+</button><button class="pill" type="button" data-del="${escAttr(x.type)}|${escAttr(x.id)}|${escAttr(x.variant_id || '')}">Retirer</button></div></div></div>`).join('') + '</div>';
     const known = rows.every(x => x.price != null);
     const total = rows.reduce((n,x) => n + (x.price == null ? 0 : x.price*x.quantity), 0);
-    list.insertAdjacentHTML('beforeend', `<div class="card"><div class="sw"><b>Total</b><b>${known ? fcfa(total) : 'Sur devis'}</b></div></div>`);
+    list.insertAdjacentHTML('beforeend', `<div class="card"><div class="sw"><b>Total</b><b>${known ? fcfa(total) : 'Sur devis'}</b></div><small>Livraison (payante) : frais ajoutés au total ou fixés par la boutique, à payer en totalité avant l’envoi.</small></div>`);
     form.hidden = false;
   };
   list.addEventListener('click', e => {

@@ -46,7 +46,7 @@ export async function printOrder(d) {
   title('Recapitulatif');
   line('Sous-total', d.money(d.order.subtotal ?? d.order.total));
   if (d.order.discount) line('Remise', '- ' + d.money(d.order.discount));
-  line('Livraison', Number(d.order.delivery_fee || 0) ? d.money(d.order.delivery_fee) : 'Offerte');
+  line('Livraison', Number(d.order.delivery_fee || 0) ? d.money(d.order.delivery_fee) : (d.order.delivery_mode === 'delivery' ? 'À fixer' : '—'));
   line('Total', d.money(d.order.total), { bold: true, size: 12, step: 8 });
   line('Deja paye', d.money(d.paid));
   line('Reste a payer', d.money(d.due), { bold: true });

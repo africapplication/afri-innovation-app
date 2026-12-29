@@ -1,3 +1,4 @@
+import { initPin } from './pin.js';
 import './native-feel.js';
 import './anim-pro.js';
 import { initPerformance } from './performance.js';
@@ -27,6 +28,7 @@ sb.auth.onAuthStateChange(ev => {
   if (g.denied) { africFx.splashOut(); return showAuth('login', 'Ce compte n’a pas accès à l’administration.'); }
   Object.assign(state, { role: g.role, perms: g.perms, email: g.email });
   booted = true; renderShell(); initSearch(); startRouter(); initBack(); initNotify(toast); africFx.splashOut(showGuide); startBadges();
+  initPin().catch(console.error);
 })();
 
 // Filet de sécurité : une erreur inattendue n'écran blanc pas l'application, elle est signalée discrètement.
